@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
+import { isUnauthenticatedMvpStorageEnabled } from "@/lib/storage-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,16 @@ const createConversationSchema = z.object({
   message: z.string().trim().min(1).max(20000),
 });
 
+function storageDisabledResponse() {
+  return NextResponse.json(
+    { error: "Conversation storage is disabled until authentication and per-user authorization are configured." },
+    { status: 503 },
+  );
+}
+
 export async function GET() {
+  if (!isUnauthenticatedMvpStorageEnabled()) return storageDisabledResponse();
+
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   }
@@ -34,6 +44,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isUnauthenticatedMvpStorageEnabled()) return storageDisabledResponse();
+
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   }
