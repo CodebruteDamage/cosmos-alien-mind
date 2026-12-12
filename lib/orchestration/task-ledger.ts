@@ -1,4 +1,4 @@
-export const COSMOS_TASK_LIFECYCLE_VERSION = "1.0" as const;
+export const COSMOS_TASK_LIFECYCLE_VERSION = "1.1" as const;
 
 export const TASK_STATES = [
   "CREATED", "INTAKE", "OWNED", "PRESCANNED", "ANALYZED", "PLANNED",
@@ -7,6 +7,7 @@ export const TASK_STATES = [
 ] as const;
 
 export type TaskState = (typeof TASK_STATES)[number];
+export type TaskRisk = "read_only" | "side_effect" | "consequential";
 
 const TERMINAL_STATES = new Set<TaskState>(["COMPLETED", "REJECTED", "FAILED", "CANCELLED"]);
 
@@ -36,6 +37,7 @@ export type TaskTransitionInput = {
   actorSubject: string;
   reason: string;
   expectedVersion: number;
+  risk?: TaskRisk;
   evidenceRefs?: string[];
   warpGateDecisionVerified?: boolean;
   humanApprovalVerified?: boolean;
@@ -78,12 +80,24 @@ export function evaluateTaskTransition(input: TaskTransitionInput): TaskTransiti
     return { allowed: false, reason: "Evidence references must be non-empty strings." };
   }
 
-  if (input.to === "AUTHORIZED" && input.warpGateDecisionVerified !== true) {
-    return { allowed: false, reason: "A verified WARP GATE ALLOW decision is required." };
-  }
-  if (input.to === "AUTHORIZED" && input.humanApprovalVerified !== true &&
-      (input.from === "AWAITING_APPROVAL")) {
-    return { allowed: false, reason: "The required human approval is not verified." };
+  if (input.to === "AUTHORIZED") {
+    if (input.risk !== "read_only" && input.risk !== "side_effect" && input.risk !== "consequential") {
+      return { allowed: false, reason: "A verified task risk classification is required before authorization." };
+    }
+    if (input.warpGateDecisionVerified !== true) {
+      return { allowed: false, reason: "A verified WARP GATE ALLOW decision is required." };
+    }
+    if (input.risk === "consequential") {
+      if (input.from !== "AWAITING_APPROVAL") {
+        return { allowed: false, reason: "Consequential tasks must pass through AWAITING_APPROVAL before authorization." };
+      }
+      if (input.humanApprovalVerified !== true) {
+        return { allowed: false, reason: "Verified human approval is required for consequential tasks." };
+      }
+      if (!evidenceRefs.includes("human_approval")) {
+        return { allowed: false, reason: "Human approval evidence must be recorded for consequential tasks." };
+      }
+    }
   }
   if (input.to === "COMPLETED" && (input.validationPassed !== true || input.auditPassed !== true)) {
     return { allowed: false, reason: "Independent validation and audit must both pass before closure." };
@@ -91,6 +105,7 @@ export function evaluateTaskTransition(input: TaskTransitionInput): TaskTransiti
 
   const requiredEvidence = ["actor", "reason", "correlation_id", "contract_version"];
   if (input.to === "AUTHORIZED") requiredEvidence.push("warp_gate_decision");
+  if (input.to === "AUTHORIZED" && input.risk === "consequential") requiredEvidence.push("human_approval");
   if (input.to === "COMPLETED") requiredEvidence.push("validation_report", "audit_report");
   return { allowed: true, nextVersion: input.expectedVersion + 1, requiredEvidence };
 }
