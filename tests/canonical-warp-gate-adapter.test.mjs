@@ -64,6 +64,16 @@ test("blocks scope and parameter digest mismatches", async () => {
   assert.equal(g.consumed, 0);
 });
 
+
+test("blocks a parameter digest mismatch", async () => {
+  const changed = structuredClone(receipt);
+  changed.binding.parametersDigest = `sha256:${"b".repeat(64)}`;
+  const g = gate({ rawReceipt: changed });
+  const result = await authorizeCanonicalEnvelope(envelope, g, () => now);
+  assert.equal(result.allowed, false);
+  assert.equal(g.consumed, 0);
+});
+
 test("blocks expired receipts without consuming a nonce", async () => {
   const changed = structuredClone(receipt);
   changed.expiresAt = "2026-12-20T09:59:59.000Z";
