@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:contracts": "node --experimental-strip-types --test tests/cosmos-contracts.test.mjs tests/canonical-warp-gate-adapter.test.mjs tests/canonical-workflow-authorizer.test.mjs tests/canonical-evidence-adapter.test.mjs tests/warp-gate-grant-v11-contract.test.mjs tests/canonical-warp-gate-v12-adapter.test.mjs tests/warp-gate-cross-language-fixture.test.mjs"
+    "test:contracts": "node --experimental-strip-types --test tests/cosmos-contracts.test.mjs tests/canonical-warp-gate-adapter.test.mjs tests/canonical-workflow-authorizer.test.mjs tests/canonical-evidence-adapter.test.mjs tests/warp-gate-grant-v11-contract.test.mjs tests/canonical-warp-gate-v12-adapter.test.mjs tests/warp-gate-cross-language-fixture.test.mjs tests/canonical-workflow-authorizer-v12.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
