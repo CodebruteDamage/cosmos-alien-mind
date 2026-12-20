@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:contracts": "node --experimental-strip-types --test tests/cosmos-contracts.test.mjs"
+    "test:contracts": "node --experimental-strip-types --test tests/cosmos-contracts.test.mjs tests/canonical-warp-gate-adapter.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
