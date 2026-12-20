@@ -47,8 +47,8 @@ function makeEnvelope({ workflow: wf, step }) {
   };
 }
 
-function makeGate(): CanonicalWarpGatePort & { calls: string[] } {
-  const calls: string[] = [];
+function makeGate() {
+  const calls = [];
   return {
     calls,
     authorize: async ({ envelope }) => {
