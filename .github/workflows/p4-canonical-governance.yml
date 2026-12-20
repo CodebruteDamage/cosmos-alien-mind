@@ -1,0 +1,30 @@
+name: P4 Canonical Governance Checks
+
+on:
+  push:
+    branches:
+      - integration/p4-canonical-governed-contracts-v1
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run canonical contract and workflow tests
+        run: npm run test:contracts
+      - name: Type-check repository
+        run: npx tsc --noEmit
