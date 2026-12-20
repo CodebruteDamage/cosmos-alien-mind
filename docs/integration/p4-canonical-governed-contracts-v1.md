@@ -1,6 +1,6 @@
 # P4 — Canonical Governed Contracts v1
 
-Status: canonical schemas and an envelope-to-WARP-GATE adapter are committed on the isolated P4 branch. Tests are committed but have not been executed in this workflow.
+Status: canonical schemas, envelope-to-WARP-GATE adapter, bounded workflow runtime bridge, contract tests and CI workflow are committed on the isolated P4 branch. CI is being used to execute the tests and type-check.
 
 ## Scope
 
@@ -20,7 +20,7 @@ It also adds `lib/canonical-warp-gate-adapter.ts`, which:
 - returns allow only after that port reports successful verification and nonce consumption;
 - fails closed on malformed data, mismatches, exceptions or failed host verification.
 
-Scope digest is SHA-256 over a sorted JSON-encoded scope list. The parameter digest is supplied by the envelope producer and must be independently computed/verified by the trusted host against the exact parameters dispatched.
+Scope digest is SHA-256 over a sorted JSON-encoded scope list. The workflow bridge recomputes a deterministic SHA-256 digest from the actual step input and rejects an envelope whose parameter digest differs. The trusted host must independently bind that digest to the exact parameters dispatched.
 
 ## Security boundary
 
@@ -40,7 +40,7 @@ Run:
 npm run test:contracts
 ```
 
-The committed adapter tests use a mock WARP GATE host. They verify adapter binding and fail-closed behavior; they do NOT prove cryptographic verification, durable replay protection, production identity, or actual runtime dispatch.
+The committed adapter and workflow integration tests use a mock WARP GATE host. They verify claim binding, parameter substitution rejection, ordering (authorize → verify/consume → handler), fail-closed behavior and postcondition enforcement. They do NOT prove cryptographic verification, durable replay protection, production identity, or production dispatch. A GitHub Actions workflow runs these tests and a TypeScript type-check.
 
 ## Not included
 
