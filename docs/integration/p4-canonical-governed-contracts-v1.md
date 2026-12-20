@@ -49,6 +49,7 @@ The committed adapter and workflow integration tests use a mock WARP GATE host. 
 - No durable approval or append-only audit implementation
 - No trusted provider registry or revocation service
 - No ORCH, TPO, Neural Link, Evidence Engine or 12 GAP runtime wiring
+- P4.4 evidence integration assessment is documented in `docs/integration/p4.4-evidence-foundation-assessment.md`; existing B06 is reused, but its correlation and trusted-provenance gaps block a safe adapter
 - No database migration, deployment, merge or production activation
 
 ## Acceptance gates
