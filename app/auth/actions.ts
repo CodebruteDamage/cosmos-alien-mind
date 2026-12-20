@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/lib/auth/server";
+import { getAuth } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 
 export async function signIn(formData: FormData) {
@@ -11,9 +11,13 @@ export async function signIn(formData: FormData) {
     redirect("/auth/sign-in?error=missing-fields");
   }
 
-  const { error } = await auth.signIn.email({ email, password });
-  if (error) {
-    redirect("/auth/sign-in?error=sign-in-failed");
+  try {
+    const { error } = await getAuth().signIn.email({ email, password });
+    if (error) {
+      redirect("/auth/sign-in?error=sign-in-failed");
+    }
+  } catch {
+    redirect("/auth/sign-in?error=auth-unavailable");
   }
 
   redirect("/");
@@ -28,15 +32,22 @@ export async function signUp(formData: FormData) {
     redirect("/auth/sign-up?error=invalid-fields");
   }
 
-  const { error } = await auth.signUp.email({ name, email, password });
-  if (error) {
-    redirect("/auth/sign-up?error=sign-up-failed");
+  try {
+    const { error } = await getAuth().signUp.email({ name, email, password });
+    if (error) {
+      redirect("/auth/sign-up?error=sign-up-failed");
+    }
+  } catch {
+    redirect("/auth/sign-up?error=auth-unavailable");
   }
 
   redirect("/");
 }
 
 export async function signOut() {
-  await auth.signOut();
-  redirect("/auth/sign-in");
+  try {
+    await getAuth().signOut();
+  } finally {
+    redirect("/auth/sign-in");
+  }
 }
