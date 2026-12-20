@@ -1,0 +1,25 @@
+name: COSMOS N6 Signed Context Proof
+
+on:
+  push:
+    branches:
+      - security/n6-isolated-rls-foundation
+  pull_request:
+    branches:
+      - feat/cosmos-neon-auth-t4
+
+permissions:
+  contents: read
+
+jobs:
+  n6-proof-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run test:cosmos
+      - run: npm run typecheck
