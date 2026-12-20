@@ -11,7 +11,7 @@
     "test:cosmos": "tsx --test test/cosmos/*.test.ts",
     "auth:generate": "npx auth@latest generate --config ./lib/auth.ts --output db/migrations/20261128_002_better_auth.sql --yes",
     "test:cosmaxx": "tsx --test tests/cosmaxx/*.test.ts",
-    "test:contracts": "node --experimental-strip-types --test tests/cosmos-contracts.test.mjs tests/canonical-warp-gate-adapter.test.mjs tests/canonical-workflow-authorizer.test.mjs tests/canonical-evidence-adapter.test.mjs tests/warp-gate-grant-v11-contract.test.mjs tests/canonical-warp-gate-v12-adapter.test.mjs tests/warp-gate-cross-language-fixture.test.mjs tests/canonical-workflow-authorizer-v12.test.mjs",
+    "test:contracts": "node --experimental-strip-types --test tests/cosmos-contracts.test.mjs tests/canonical-warp-gate-adapter.test.mjs tests/canonical-workflow-authorizer.test.mjs tests/canonical-evidence-adapter.test.mjs tests/warp-gate-grant-v11-contract.test.mjs tests/canonical-warp-gate-v12-adapter.test.mjs tests/warp-gate-cross-language-fixture.test.mjs tests/canonical-workflow-authorizer-v12.test.mjs tests/warp-gate-ed25519-verifier.test.mjs",
     "test": "npm run test:cosmos && npm run test:cosmaxx",
     "test:all": "npm run test && npm run test:contracts"
   },
