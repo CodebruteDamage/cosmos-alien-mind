@@ -11,15 +11,17 @@ export async function signIn(formData: FormData) {
     redirect("/auth/sign-in?error=missing-fields");
   }
 
+  let failed = false;
   try {
-    const { error } = await getAuth().signIn.email({ email, password });
-    if (error) {
-      redirect("/auth/sign-in?error=sign-in-failed");
-    }
+    const result = await getAuth().signIn.email({ email, password });
+    failed = Boolean(result.error);
   } catch {
     redirect("/auth/sign-in?error=auth-unavailable");
   }
 
+  if (failed) {
+    redirect("/auth/sign-in?error=sign-in-failed");
+  }
   redirect("/");
 }
 
@@ -32,15 +34,17 @@ export async function signUp(formData: FormData) {
     redirect("/auth/sign-up?error=invalid-fields");
   }
 
+  let failed = false;
   try {
-    const { error } = await getAuth().signUp.email({ name, email, password });
-    if (error) {
-      redirect("/auth/sign-up?error=sign-up-failed");
-    }
+    const result = await getAuth().signUp.email({ name, email, password });
+    failed = Boolean(result.error);
   } catch {
     redirect("/auth/sign-up?error=auth-unavailable");
   }
 
+  if (failed) {
+    redirect("/auth/sign-up?error=sign-up-failed");
+  }
   redirect("/");
 }
 
