@@ -33,7 +33,7 @@ function setup() {
     publicKeyPem: publicKey.export({ type: "spki", format: "pem" }),
     issuer: claims.issuer, audience: claims.audience, replayStore, now: () => now,
   });
-  const { schemaVersion, ...expected } = claims;
+  const expected = claims;
   return { verifier, expected, privateKey };
 }
 
