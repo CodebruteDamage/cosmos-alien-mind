@@ -4,7 +4,7 @@ import {
   CosmosExecutionEnvelopeSchema,
   type CosmosAuthorizationReceipt,
   type CosmosExecutionEnvelope,
-} from "./contracts/cosmos-contracts.ts";
+} from "./contracts/cosmos-contracts";
 
 export type CanonicalGrantVerification = {
   valid: boolean;
