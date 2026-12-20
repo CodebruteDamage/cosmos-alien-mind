@@ -5,12 +5,13 @@ const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/i);
 const timestamp = z.string().datetime({ offset: true });
 
 /**
- * Versioned WARP GATE v1.1 ↔ COSMOS execution binding.
- * This is a structural contract only. It does not authenticate, sign, verify,
- * authorize, or consume grants. Those remain WARP GATE / trusted-host duties.
+ * Normalized claim view for the WARP GATE v1.2 signed grant.
+ * signedGrant is the opaque token returned by the trusted WARP GATE service.
+ * This schema is structural only; signature verification and atomic single-use
+ * consumption must be performed by the trusted executor-side host.
  */
-export const WarpGateGrantBindingV11Schema = z.object({
-  schemaVersion: z.literal("1.1"),
+export const WarpGateGrantBindingV12Schema = z.object({
+  schemaVersion: z.literal("1.2"),
   issuer: id,
   audience: id,
   grantId: id,
@@ -50,7 +51,7 @@ export const WarpGateGrantBindingV11Schema = z.object({
     expiresAt: timestamp,
     singleUse: z.literal(true),
   }).strict(),
-  signature: z.string().min(1).max(8192),
+  signedGrant: z.string().min(1).max(16384),
 }).strict().superRefine((value, ctx) => {
   const target = new Set(value.operation.targetScope);
   if (new Set(value.operation.targetScope).size !== value.operation.targetScope.length) {
@@ -67,4 +68,4 @@ export const WarpGateGrantBindingV11Schema = z.object({
   }
 });
 
-export type WarpGateGrantBindingV11 = z.infer<typeof WarpGateGrantBindingV11Schema>;
+export type WarpGateGrantBindingV12 = z.infer<typeof WarpGateGrantBindingV12Schema>;
