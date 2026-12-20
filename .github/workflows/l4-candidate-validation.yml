@@ -1,0 +1,39 @@
+name: L4 Flagship Candidate Validation
+
+on:
+  push:
+    branches:
+      - integration/l4-flagship-candidate-v1
+  pull_request:
+    branches:
+      - cosmos/m6-governed-provisioning-integration-v1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: l4-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: M6 and P4 test suites
+        run: npm run test:all
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
