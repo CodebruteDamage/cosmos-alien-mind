@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { WarpGateGrantBindingV11Schema } from "../lib/contracts/warp-gate-grant-v1.ts";
+import { WarpGateGrantBindingV12Schema } from "../lib/contracts/warp-gate-grant-v1.ts";
 
 const digest = `sha256:${"a".repeat(64)}`;
 const grant = {
-  schemaVersion: "1.1",
+  schemaVersion: "1.2",
   issuer: "cosmos-warp-gate",
   audience: "cosmos-executor",
   grantId: "grant-1",
@@ -26,40 +26,40 @@ const grant = {
     expiresAt: "2026-12-20T09:01:00.000Z",
     singleUse: true,
   },
-  signature: "opaque-signed-token",
+  signedGrant: "opaque.signed.grant",
 };
 
 test("accepts complete v1.1 binding with exact action ID and verb", () => {
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse(grant).success, true);
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse(grant).success, true);
 });
 
 test("rejects action verb confusion and missing parameter digest", () => {
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse({
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse({
     ...grant, operation: { ...grant.operation, actionVerb: "delete" },
   }).success, true); // Schema validates shape; semantic policy binding is verifier-owned.
   const missingDigest = structuredClone(grant);
   delete missingDigest.operation.parametersDigest;
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse(missingDigest).success, false);
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse(missingDigest).success, false);
 });
 
 test("rejects excluded scope outside target scope and duplicate scopes", () => {
   const outside = structuredClone(grant);
   outside.operation.excludedScope = ["asset-C"];
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse(outside).success, false);
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse(outside).success, false);
   const duplicate = structuredClone(grant);
   duplicate.operation.targetScope = ["asset-A", "asset-A"];
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse(duplicate).success, false);
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse(duplicate).success, false);
 });
 
 test("rejects invalid grant time window and non-single-use grants", () => {
   const expired = structuredClone(grant);
   expired.validity.expiresAt = expired.validity.issuedAt;
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse(expired).success, false);
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse(expired).success, false);
   const reusable = structuredClone(grant);
   reusable.validity.singleUse = false;
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse(reusable).success, false);
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse(reusable).success, false);
 });
 
 test("rejects unknown fields at every contract boundary", () => {
-  assert.equal(WarpGateGrantBindingV11Schema.safeParse({ ...grant, unexpected: true }).success, false);
+  assert.equal(WarpGateGrantBindingV12Schema.safeParse({ ...grant, unexpected: true }).success, false);
 });
