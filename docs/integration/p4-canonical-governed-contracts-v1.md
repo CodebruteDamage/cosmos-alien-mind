@@ -49,16 +49,18 @@ The committed adapter and workflow integration tests use a mock WARP GATE host. 
 - No durable approval or append-only audit implementation
 - No trusted provider registry or revocation service
 - No ORCH, TPO, Neural Link, Evidence Engine or 12 GAP runtime wiring
-- P4.4 evidence integration assessment is documented in `docs/integration/p4.4-evidence-foundation-assessment.md`; existing B06 is reused, but its correlation and trusted-provenance gaps block a safe adapter
+- P4.4 adapter contract is implemented in `lib/canonical-evidence-adapter.ts`; it uses a host-injected port to the existing B06 store, requires trusted execution-ID mapping, and checks tenant/execution/source/digest/correlation/provenance response binding. It is an interface, not a network client or provenance verifier.
+- B06's correlation and fail-closed provenance-ingestion contract is proposed in `cosmos-cyber-sec-ops` PR #7. Its verifier tests use a test double; production cryptography and authenticated transport remain blockers.
+- Detailed assessment: `docs/integration/p4.4-evidence-foundation-assessment.md`.
 - No database migration, deployment, merge or production activation
 
 ## Acceptance gates
 
-1. Contract and adapter tests pass in the target Node runtime.
+1. Contract, WARP GATE, workflow and evidence adapter tests pass in the target Node runtime.
 2. TypeScript and application build pass.
 3. Existing workflow runtime is adapted without treating a Boolean allow decision as proof of authorization.
 4. WARP GATE host verifies and consumes task-bound grants.
-5. Evidence provenance is independently verified and durably recorded.
+5. Evidence provenance is independently verified and durably recorded by a production B06 host verifier.
 6. Security tests cover replay, expiry, cross-tenant access, scope mismatch, parameter mismatch and audit-store failure.
 7. Independent validation approves the integration before merge.
 
