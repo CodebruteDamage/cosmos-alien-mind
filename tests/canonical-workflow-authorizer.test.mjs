@@ -5,7 +5,7 @@ import { createCanonicalWorkflowAuthorizer, digestParameters } from "../lib/cano
 import { digestScope } from "../lib/canonical-warp-gate-adapter.ts";
 
 const fixedNow = Date.parse("2026-12-20T10:00:00.000Z");
-const workflow: WorkflowDefinition = {
+const workflow = {
   id: "canonical-flow",
   version: 1,
   limits: { maxSteps: 3, maxDurationMs: 5000, maxRetries: 0 },
@@ -18,7 +18,7 @@ const workflow: WorkflowDefinition = {
   }],
 };
 
-function makeEnvelope({ workflow: wf, step }: { workflow: WorkflowDefinition; step: WorkflowDefinition["steps"][number] }) {
+function makeEnvelope({ workflow: wf, step }) {
   return {
     schemaVersion: "1.0",
     identity: {
