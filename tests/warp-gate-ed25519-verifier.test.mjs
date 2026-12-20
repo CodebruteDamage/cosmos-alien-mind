@@ -51,6 +51,12 @@ test("rejects algorithm downgrade and malformed token", async () => {
   assert.equal((await verifier({ signedGrant: makeToken(privateKey, claims, { alg: "none", typ: "JWT" }), expected })).valid, false);
   assert.equal((await verifier({ signedGrant: "bad.token", expected })).valid, false);
 });
+
+test("rejects unsupported JOSE header parameters", async () => {
+  const { verifier, expected, privateKey } = setup();
+  assert.equal((await verifier({ signedGrant: makeToken(privateKey, claims, { alg: "EdDSA", typ: "JWT", crit: ["b64"], b64: false }), expected })).valid, false);
+  assert.equal((await verifier({ signedGrant: makeToken(privateKey, claims, { alg: "EdDSA", typ: "JWT", kid: "unconfigured-key" }), expected })).valid, false);
+});
 test("rejects expired grant", async () => {
   const { verifier, expected, privateKey } = setup();
   const expired = { ...claims, validity: { ...claims.validity, expiresAt: "2026-12-20T11:59:59.000Z" } };
