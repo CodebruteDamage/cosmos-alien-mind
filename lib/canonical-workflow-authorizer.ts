@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
-import type { WorkflowDefinition, WorkflowStep, PolicyDecision } from "./workflow-runtime";
+import type { WorkflowDefinition, WorkflowStep, PolicyDecision } from "./workflow-runtime.ts";
 import {
   CosmosExecutionEnvelopeSchema,
   type CosmosExecutionEnvelope,
-} from "./contracts/cosmos-contracts";
+} from "./contracts/cosmos-contracts.ts";
 import {
   authorizeCanonicalEnvelope,
   type CanonicalWarpGatePort,
-} from "./canonical-warp-gate-adapter";
+} from "./canonical-warp-gate-adapter.ts";
 
 function stableJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
