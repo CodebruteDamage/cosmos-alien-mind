@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executeWorkflow, type WorkflowDefinition } from "../lib/workflow-runtime.ts";
+import { executeWorkflow } from "../lib/workflow-runtime.ts";
 import { createCanonicalWorkflowAuthorizer, digestParameters } from "../lib/canonical-workflow-authorizer.ts";
-import { digestScope, type CanonicalWarpGatePort } from "../lib/canonical-warp-gate-adapter.ts";
+import { digestScope } from "../lib/canonical-warp-gate-adapter.ts";
 
 const fixedNow = Date.parse("2026-12-20T10:00:00.000Z");
 const workflow: WorkflowDefinition = {
