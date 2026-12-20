@@ -42,7 +42,13 @@ export function createEd25519WarpGateVerifier(options: Ed25519VerifierOptions): 
       if (parts.length !== 3) return { valid: false, reason: "Grant is not a compact JWS token." };
       const [encodedHeader, encodedPayload, encodedSignature] = parts;
       const header = JSON.parse(decodeBase64Url(encodedHeader).toString("utf8")) as Record<string, unknown>;
-      if (header.alg !== "EdDSA" || header.typ !== "JWT") return { valid: false, reason: "Only EdDSA compact JWT grants are accepted." };
+      // This verifier intentionally supports only the exact JOSE header profile
+      // it implements. Reject crit, b64, jku, x5u, kid and all other parameters
+      // until each has an explicit, pinned validation contract.
+      if (!header || typeof header !== "object" || Array.isArray(header) ||
+          Object.keys(header).length !== 2 || header.alg !== "EdDSA" || header.typ !== "JWT") {
+        return { valid: false, reason: "Only the exact EdDSA/JWT header profile is accepted." };
+      }
 
       const signingInput = Buffer.from(`${encodedHeader}.${encodedPayload}`, "ascii");
       if (!verify(null, signingInput, publicKey, decodeBase64Url(encodedSignature))) return { valid: false, reason: "Grant signature verification failed." };
