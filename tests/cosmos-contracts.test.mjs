@@ -34,10 +34,7 @@ const validEnvelope = {
     scope: ["service:health"],
     parametersDigest: sha,
   },
-  classification: {
-    taskRisk: "read_only",
-    authorizationRisk: "low",
-  },
+  classification: { taskRisk: "read_only", authorizationRisk: "low" },
   evidence: [],
   governance: { policyVersion: "warp-gate-policy-v1" },
   lifecycle: { state: "created", version: 1 },
@@ -87,7 +84,7 @@ test("authorization receipt requires task, actor, tenant and action binding", ()
   };
   assert.equal(CosmosAuthorizationReceiptSchema.safeParse(receipt).success, true);
   const unbound = structuredClone(receipt);
-  delete unbound.binding.tenantId;
+  delete unbound.subject.tenantId;
   assert.equal(CosmosAuthorizationReceiptSchema.safeParse(unbound).success, false);
 });
 
@@ -103,6 +100,5 @@ test("evidence records require a content digest and explicit trust state", () =>
     correlationId: "corr-1",
   };
   assert.equal(CosmosEvidenceRecordSchema.safeParse(record).success, true);
-  const missingDigest = { ...record, contentDigest: "unknown" };
-  assert.equal(CosmosEvidenceRecordSchema.safeParse(missingDigest).success, false);
+  assert.equal(CosmosEvidenceRecordSchema.safeParse({ ...record, contentDigest: "unknown" }).success, false);
 });
