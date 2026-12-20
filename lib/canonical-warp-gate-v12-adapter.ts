@@ -109,8 +109,8 @@ export async function authorizeWithWarpGateV12(
     workflowId: e.workflowId,
     stepId: e.stepId,
     correlationId: e.correlationId,
-    targetScope: [...e.scope],
-    excludedScope: [...context.excludedScope],
+    targetScope: [...e.scope].sort(),
+    excludedScope: [...context.excludedScope].sort(),
     risk: envelope.classification.authorizationRisk,
     policyVersion: envelope.governance.policyVersion,
     idempotencyKey: e.idempotencyKey,
@@ -153,8 +153,8 @@ export async function authorizeWithWarpGateV12(
       op.capability === request.capability &&
       op.actionId === request.actionId &&
       op.actionVerb === request.actionVerb &&
-      JSON.stringify(op.targetScope) === JSON.stringify(request.targetScope) &&
-      JSON.stringify(op.excludedScope) === JSON.stringify(request.excludedScope) &&
+      JSON.stringify([...op.targetScope].sort()) === JSON.stringify(request.targetScope) &&
+      JSON.stringify([...op.excludedScope].sort()) === JSON.stringify(request.excludedScope) &&
       op.parametersDigest === request.parametersDigest &&
       gov.policyVersion === request.policyVersion &&
       gov.risk === request.risk &&
