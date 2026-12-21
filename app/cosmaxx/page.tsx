@@ -28,10 +28,10 @@ function inspect(raw: string): Finding[] {
   } else {
     const lines = trimmed.split(/\r?\n/).filter(Boolean);
     findings.push({label:"Text / CSV input",value:lines.length+" line(s)",severity:"info",reason:"Input was inspected as plain text. CSV columns are not inferred unless valid JSON is supplied."});
-    const patterns: [RegExp,string,"high"|"medium",string][] = [
+    const patterns: [RegExp,string,"high"|"medium"|"info",string][] = [
       [/\b(error|failed|failure|critical|exception)\b/gi,"Failure keyword","high","Failure-related wording detected; validate the underlying event."],
       [/\b(warn|warning|degraded|timeout)\b/gi,"Warning keyword","medium","Warning-related wording detected; validate the underlying event."],
-      [/\b(rssi|dbm|signal strength|bssid|ssid|mac address)\b/gi,"Wireless telemetry keyword","info" as "medium","Wireless terminology detected; this is text recognition, not live RF sensing."]
+      [/\b(rssi|dbm|signal strength|bssid|ssid|mac address)\b/gi,"Wireless telemetry keyword","info","Wireless terminology detected; this is text recognition, not live RF sensing."]
     ];
     patterns.forEach(([re,label,severity,reason])=>{ const matches=trimmed.match(re); if(matches) findings.push({label,value:matches.length+" match(es)",severity:severity==="info"?"info":severity,reason}); });
   }
