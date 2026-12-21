@@ -40,7 +40,7 @@ export default function CosmosOfficePage(){
  const select=(id:View)=>setActive(id);
  return <main className={styles.shell}>
   <aside className={styles.sidebar}>
-   <Link className={styles.brand} href="/"><span className={styles.brandMark}>✦</span><span><strong>COSMOS</strong><small>OFFICE</small></span></a>
+   <Link className={styles.brand} href="/"><span className={styles.brandMark}>✦</span><span><strong>COSMOS</strong><small>OFFICE</small></span></Link>
    <div className={styles.workspaceLabel}>WORKSPACE</div>
    <button className={active==="overview"?styles.navActive:styles.navItem} onClick={()=>select("overview")}><span>⌂</span> Command overview</button>
    <button className={active==="workforce"?styles.navActive:styles.navItem} onClick={()=>select("workforce")}><span>◉</span> Workforce Live <i className={styles.demoDot}/></button>
