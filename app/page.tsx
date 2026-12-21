@@ -66,6 +66,7 @@ export default function Home() {
       <aside className="sidebar">
         <div className="brand"><span className="brand-mark">✦</span><div><strong>COSMOS</strong><small>ALIEN MIND</small></div></div>
         <button className="new-button" onClick={() => { setMessage(""); setNotice("Enter a prompt to start a new saved conversation."); }}>＋ New conversation</button>
+        <a className="new-button" href="/office" style={{ display: "block", textDecoration: "none", marginTop: 10 }}>✦ Open COSMOS Office 3D</a>
         <div className="side-label">MEMORY LOG</div>
         {conversations.length ? conversations.map((item) => (
           <div className="history-item" key={item.id}><span>◌</span><div><strong>{item.title}</strong><small>{item.message_count} saved message{item.message_count === 1 ? "" : "s"}</small></div></div>
