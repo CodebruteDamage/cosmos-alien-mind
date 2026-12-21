@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import styles from "./office.module.css";
 import { DEMO_WORKERS } from "./workspace-contracts";
 import type { CraftBlocker, CraftRemediationPlan } from "./craft-contracts";
