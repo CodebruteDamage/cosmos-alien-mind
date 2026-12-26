@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NeonNeuralLinkStore } from "@/lib/neural-link/neon-store";
 import type { NeuralLinkRetrieveRequestV1 } from "@/lib/neural-link/contracts";
-import { NeonContinuityStore } from "@/lib/continuity/neon-store";
+import type { NeonContinuityStore } from "@/lib/continuity/neon-store";
 import { NeonPurificationStore } from "@/lib/scan/neon-store";
 import type { PurificationInput } from "@/lib/scan/purification";
 import type { AuthenticatedPrincipal } from "./identity";
