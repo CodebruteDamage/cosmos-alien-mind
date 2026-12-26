@@ -51,7 +51,7 @@ The migration includes:
 - Tenant/subject RLS policies with `FORCE ROW LEVEL SECURITY`.
 - A fail-closed database-role assertion rejecting superuser or `BYPASSRLS` application connections.
 
-Server-side adapters are implemented for Neural Link capture/retrieval and continuity event/checkpoint persistence. Each adapter starts a Neon transaction, asserts a non-bypass database role, and sets `app.tenant_id` and `app.subject_id` transaction-locally from the verified server principal. Captures start unverified; supersession emits an immutable lifecycle event; retrieval excludes superseded versions. Checkpoints cannot restore authorization.
+Server-side adapters are implemented for Neural Link capture/retrieval, continuity event/checkpoint persistence and PURIFICATION scan evidence persistence. Each adapter starts a Neon transaction, asserts a non-bypass database role, and sets `app.tenant_id` and `app.subject_id` transaction-locally from the verified server principal. Neural Link captures start unverified; supersession emits an immutable lifecycle event; retrieval excludes superseded versions. PURIFICATION stores only source digest, disposition and findings—not inspected content. Checkpoints cannot restore authorization.
 
 ## Validation evidence
 
