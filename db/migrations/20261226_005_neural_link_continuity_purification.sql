@@ -243,6 +243,44 @@ CREATE TRIGGER cosmos_session_checkpoints_sequence_guard
   FOR EACH ROW EXECUTE FUNCTION cosmos_enforce_continuity_sequence();
 
 
+-- Extend tenant/subject RLS to the existing conversation and message store.
+-- Legacy conversations without tenant ownership remain invisible to tenant-scoped APIs.
+ALTER TABLE conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE conversations FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS cosmos_conversations_scope ON conversations;
+CREATE POLICY cosmos_conversations_scope ON conversations
+  FOR ALL
+  USING (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND owner_subject = NULLIF(current_setting('app.subject_id', true), '')
+  )
+  WITH CHECK (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND owner_subject = NULLIF(current_setting('app.subject_id', true), '')
+  );
+
+ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messages FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS cosmos_messages_scope ON messages;
+CREATE POLICY cosmos_messages_scope ON messages
+  FOR ALL
+  USING (
+    EXISTS (
+      SELECT 1 FROM conversations AS scoped_conversation
+      WHERE scoped_conversation.id = messages.conversation_id
+        AND scoped_conversation.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+        AND scoped_conversation.owner_subject = NULLIF(current_setting('app.subject_id', true), '')
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM conversations AS scoped_conversation
+      WHERE scoped_conversation.id = messages.conversation_id
+        AND scoped_conversation.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+        AND scoped_conversation.owner_subject = NULLIF(current_setting('app.subject_id', true), '')
+    )
+  );
+
 -- Refuse application access through superuser or BYPASSRLS database roles.
 CREATE OR REPLACE FUNCTION cosmos_assert_tenant_rls_role()
 RETURNS BOOLEAN LANGUAGE plpgsql SECURITY INVOKER AS $cosmos$
