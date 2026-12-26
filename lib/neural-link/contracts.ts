@@ -24,6 +24,7 @@ export type NeuralMemoryProvenanceV1 = {
 
 export type NeuralMemoryRecordV1 = {
   recordId: string;
+  logicalRecordKey: string;
   schemaVersion: typeof NEURAL_LINK_SCHEMA_VERSION;
   tenantId: string;
   subjectId: string;
@@ -88,7 +89,7 @@ const oneOf = <T extends readonly string[]>(values: T, value: unknown): value is
 export function validateNeuralMemoryRecordV1(input: unknown): ValidationResult<NeuralMemoryRecordV1> {
   if (!isObject(input)) return { ok: false, errors: ["Record must be an object."] };
   const errors: string[] = [];
-  for (const key of ["recordId", "tenantId", "subjectId", "content", "retentionClass", "createdBy"] as const) {
+  for (const key of ["recordId", "logicalRecordKey", "tenantId", "subjectId", "content", "retentionClass", "createdBy"] as const) {
     if (!nonEmpty(input[key])) errors.push(`${key} must be a non-empty string.`);
   }
   if (input.schemaVersion !== NEURAL_LINK_SCHEMA_VERSION) errors.push("schemaVersion must be 1.");
