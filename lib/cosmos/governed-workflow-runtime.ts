@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   executeWorkflow,
   type CapabilityHandler,
@@ -19,11 +18,9 @@ export async function runGovernedWorkflow(input: {
   principal: AuthenticatedPrincipal;
   env?: NodeJS.ProcessEnv;
 }): Promise<WorkflowRunResult> {
-  const runId = randomUUID();
   const authorize = createTrustedWorkflowAuthorizer(input.principal, input.env ?? process.env);
   return executeWorkflow(input.workflow, {
     handlers: input.handlers,
     authorize,
-    makeIdempotencyKey: (workflowId, stepId) => `${runId}:${workflowId}:${stepId}`,
   });
 }
