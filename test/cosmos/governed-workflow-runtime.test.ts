@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runGovernedWorkflow } from "../../lib/cosmos/governed-workflow-runtime";
+import { executeWorkflow } from "../../lib/workflow-runtime";
 import type { AuthenticatedPrincipal } from "../../lib/cosmos/identity";
 import type { WorkflowDefinition } from "../../lib/workflow-runtime";
 
@@ -13,6 +14,12 @@ const principal: AuthenticatedPrincipal = {
   issuedAt: "2026-12-26T00:00:00.000Z",
   expiresAt: "2026-12-27T00:00:00.000Z",
   authorizationRef: "session-1",
+};
+
+const continuityStore = {
+  appendEvent: async () => ({ eventId: "event-test" }),
+  appendCheckpoint: async () => ({ checkpointId: "checkpoint-test" }),
+  getLatestCheckpoint: async () => null,
 };
 
 const baseWorkflow: WorkflowDefinition = {
@@ -34,6 +41,7 @@ test("governed workflow fails closed when trusted WARP GATE is not configured", 
     workflow: baseWorkflow,
     principal,
     env: { NODE_ENV: "production" } as NodeJS.ProcessEnv,
+    continuityStore,
     handlers: {
       "read.profile": async () => {
         handlerCalled = true;
@@ -68,4 +76,50 @@ test("unsupported high-risk steps are blocked before WARP GATE grant consumption
   assert.equal(result.status, "blocked");
   assert.equal(handlerCalled, false);
   assert.match(result.error ?? "", /non-destructive, low\/moderate-risk/);
+});
+
+test("continuity persistence failure blocks execution before the capability handler runs", async () => {
+  let handlerCalled = false;
+  const result = await runGovernedWorkflow({
+    workflow: baseWorkflow,
+    principal,
+    env: { NODE_ENV: "production" } as NodeJS.ProcessEnv,
+    continuityStore: {
+      ...continuityStore,
+      appendEvent: async () => { throw new Error("storage unavailable"); },
+    },
+    handlers: {
+      "read.profile": async () => {
+        handlerCalled = true;
+        return { output: {}, verified: true };
+      },
+    },
+  });
+
+  assert.equal(result.status, "blocked");
+  assert.equal(handlerCalled, false);
+  assert.match(result.error ?? "", /Durable runtime event persistence failed/);
+});
+
+test("workflow event sink is awaited before capability execution", async () => {
+  let handlerCalled = false;
+  const order: string[] = [];
+  const result = await executeWorkflow(baseWorkflow, {
+    authorize: async () => ({ allowed: true, reason: "test grant" }),
+    handlers: {
+      "read.profile": async () => {
+        handlerCalled = true;
+        order.push("handler");
+        return { output: {}, verified: true };
+      },
+    },
+    onEvent: async (event) => {
+      order.push("event:" + event.type);
+    },
+  });
+
+  assert.equal(result.status, "completed");
+  assert.equal(handlerCalled, true);
+  assert.ok(order.indexOf("event:step.started") < order.indexOf("handler"));
+  assert.ok(order.indexOf("handler") < order.indexOf("event:step.verified"));
 });
