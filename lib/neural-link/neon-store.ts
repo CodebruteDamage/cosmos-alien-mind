@@ -110,10 +110,11 @@ export class NeonNeuralLinkStore {
         !nonEmpty(metadata.purificationItemId)) {
       errors.push("Capture reason, correlationId, policyVersion and a valid PASS PURIFICATION scan reference are required.");
     }
-    const evidenceRefs = metadata.evidenceRefs ?? [];
-    if (!Array.isArray(evidenceRefs) || !evidenceRefs.every(nonEmpty)) {
+    const suppliedEvidenceRefs = metadata.evidenceRefs ?? [];
+    if (!Array.isArray(suppliedEvidenceRefs) || !suppliedEvidenceRefs.every(nonEmpty)) {
       errors.push("evidenceRefs must contain only non-empty strings.");
     }
+    const evidenceRefs = Array.from(new Set([metadata.purificationScanId, ...suppliedEvidenceRefs]));
     if (errors.length) return { ok: false, errors };
 
     try {
