@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSql } from "@/lib/db";
+import { getSql, isRuntimeDatabaseConfigured } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!process.env.DATABASE_URL) {
+  if (!isRuntimeDatabaseConfigured()) {
     return NextResponse.json(
       { ok: false, service: "cosmos-alien-mind", database: "not_configured" },
       { status: 503 },
