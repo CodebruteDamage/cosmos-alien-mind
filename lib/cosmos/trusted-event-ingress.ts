@@ -188,7 +188,7 @@ export async function ingestTrustedEvent(
     const report = evaluateAttention({
       signals: [{
         ...purified.attentionSignal,
-        evidenceRefs: [...new Set([...purified.attentionSignal.evidenceRefs, ...evidenceRefs])],
+        evidenceRefs: [...new Set([...(purified.attentionSignal.evidenceRefs ?? []), ...evidenceRefs])],
       }],
     }, { now: new Date(current) });
     return { ok: true, report, eventId: envelope.eventId, correlationId };
