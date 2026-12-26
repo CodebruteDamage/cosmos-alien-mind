@@ -189,8 +189,19 @@ export function evaluateAttention(
   }
   for (const group of groups.values()) {
     if (group.length < 2) continue;
+    // Governance-critical routes outrank raw score during deduplication.
+    // A duplicate must never cause an ESCALATE signal to be hidden by a higher-scoring FOCUS item.
+    const routePrecedence: Record<AttentionRoute, number> = {
+      ESCALATE: 0,
+      FOCUS: 1,
+      MONITOR: 2,
+      SUPPRESS: 3,
+    };
     const ordered = [...group].sort((a, b) =>
-      b.score - a.score || Date.parse(b.observedAt) - Date.parse(a.observedAt) || a.id.localeCompare(b.id),
+      routePrecedence[a.route] - routePrecedence[b.route] ||
+      b.score - a.score ||
+      Date.parse(b.observedAt) - Date.parse(a.observedAt) ||
+      a.id.localeCompare(b.id),
     );
     const winner = ordered[0];
     for (const duplicate of ordered.slice(1)) {
