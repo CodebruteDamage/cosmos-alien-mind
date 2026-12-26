@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateAttention, type AttentionSignal } from "./attention-engine";
-import { buildAttentionRecommendations } from "./attention-cosmaxx-adapter";
-import type { OptimizationRequest } from "../cosmaxx/contracts";
+import { evaluateAttention, type AttentionSignal } from "../../lib/cosmos/attention-engine";
+import { buildAttentionRecommendations } from "../../lib/cosmos/attention-cosmaxx-adapter";
+import type { OptimizationRequest } from "../../lib/cosmaxx/contracts";
 
 const request: OptimizationRequest = {
   schema_version: "1.0",
