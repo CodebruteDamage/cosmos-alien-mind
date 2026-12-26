@@ -87,7 +87,6 @@ export function createTrustedWorkflowAuthorizer(
   const authorize = createWarpGateV12WorkflowAuthorizer({
     gate,
     buildEnvelope: ({ workflow, step }) => {
-      const now = new Date();
       const correlationId = randomUUID();
       return {
         schemaVersion: "1.0",
