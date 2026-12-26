@@ -24,7 +24,13 @@ Scores are triage heuristics, not probabilities of truth. Upstream systems must 
 - Marks every recommendation `requires_approval: true`.
 - Explicitly returns `executionAuthorized: false`; it does not call COSMAXX executors or WARP GATE.
 
-The bridge is an adapter contract, not a live COSMAXX runtime connection. Trusted upstream evidence and authorization remain external requirements.
+`lib/cosmos/attention-runtime.ts` composes evaluation and recommendation preparation into one `prepareAttentionCycle` boundary. It:
+- Uses one evaluation timestamp for report freshness consistency.
+- Preserves focus continuity options.
+- Returns the Attention report and COSMAXX recommendation bridge result with explicit governance flags.
+- Rejects invalid request identity and inherits evidence/staleness validation from the bridge.
+
+This is a composition API for a trusted host caller, not a live event subscriber or live COSMAXX runtime connection. The host must assemble signals from trusted sources, ground them in verified evidence, and separately invoke the existing authorization and execution boundaries. The cycle function itself has no persistence, network, WARP GATE, or executor side effects.
 
 ## Sequential cloud pipeline
 
@@ -33,7 +39,7 @@ Workflow: `.github/workflows/cosmos-phase-pipeline.yml`
 | Phase | Automated gate |
 |---|---|
 | 2 — Benchmark | Typecheck, full tests, 31-sample benchmark, retained JSON artifact |
-| 3 — COSMAXX | Recommendation bridge tests: route mapping, evidence, staleness, approval and authority invariants |
+| 3 — COSMAXX | Recommendation bridge and cycle composition tests: route mapping, evidence, staleness, approval and authority invariants |
 | 4 — WARP GATE | Canonical authorization and grant contract suite |
 | 5 — Evidence | Canonical evidence adapter contract suite |
 | 6 — Pilot | Synthetic non-production mixed-signal workload |
@@ -56,6 +62,7 @@ The workflow is sequential: any failed step stops later phases. The benchmark ar
 - `npm run test:all`
 - `npm run benchmark:attention`
 - `npx tsx --test test/cosmos/attention-cosmaxx-adapter.test.ts`
+- `npx tsx --test test/cosmos/attention-runtime.test.ts`
 - `npx tsx --test test/cosmos/attention-pilot.test.ts`
 - `npm run lint`
 - `npm run build`
