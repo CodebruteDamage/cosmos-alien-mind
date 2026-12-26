@@ -242,10 +242,83 @@ CREATE TRIGGER cosmos_session_checkpoints_sequence_guard
   BEFORE INSERT ON cosmos_session_checkpoints
   FOR EACH ROW EXECUTE FUNCTION cosmos_enforce_continuity_sequence();
 
+
+-- Fail-closed row-level tenant and subject isolation.
+-- Trusted server adapters must set both GUCs transaction-locally from the verified session.
+ALTER TABLE cosmos_neural_memory_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cosmos_neural_memory_records FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS cosmos_neural_memory_records_scope ON cosmos_neural_memory_records;
+CREATE POLICY cosmos_neural_memory_records_scope ON cosmos_neural_memory_records
+  FOR ALL
+  USING (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  )
+  WITH CHECK (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  );
+
+ALTER TABLE cosmos_neural_memory_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cosmos_neural_memory_events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS cosmos_neural_memory_events_scope ON cosmos_neural_memory_events;
+CREATE POLICY cosmos_neural_memory_events_scope ON cosmos_neural_memory_events
+  FOR ALL
+  USING (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  )
+  WITH CHECK (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  );
+
+ALTER TABLE cosmos_session_continuity_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cosmos_session_continuity_events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS cosmos_session_continuity_events_scope ON cosmos_session_continuity_events;
+CREATE POLICY cosmos_session_continuity_events_scope ON cosmos_session_continuity_events
+  FOR ALL
+  USING (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  )
+  WITH CHECK (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  );
+
+ALTER TABLE cosmos_session_checkpoints ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cosmos_session_checkpoints FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS cosmos_session_checkpoints_scope ON cosmos_session_checkpoints;
+CREATE POLICY cosmos_session_checkpoints_scope ON cosmos_session_checkpoints
+  FOR ALL
+  USING (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  )
+  WITH CHECK (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  );
+
+ALTER TABLE cosmos_purification_scans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cosmos_purification_scans FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS cosmos_purification_scans_scope ON cosmos_purification_scans;
+CREATE POLICY cosmos_purification_scans_scope ON cosmos_purification_scans
+  FOR ALL
+  USING (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  )
+  WITH CHECK (
+    tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+    AND subject_id = NULLIF(current_setting('app.subject_id', true), '')
+  );
+
 COMMIT;
 
 -- SECURITY GATE (deliberately not automated here):
--- Before application use, define trusted server-side tenant/subject context,
--- exact grants for the application role, RLS policies, pooled-connection context
--- reset tests, retention/deletion policy, and independent migration review.
+-- Before application use, provision exact grants for the application role,
+-- verify transaction-local tenant/subject context on pooled connections, define
+-- retention/deletion policy, and complete independent migration review.
 -- Do not expose these tables directly to model-generated SQL or client input.
