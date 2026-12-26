@@ -99,7 +99,8 @@ export class NeonNeuralLinkStore {
       errors.push("Memory record scope does not match the authenticated principal.");
     }
     if (record.createdBy !== principal.subject) errors.push("createdBy must match the authenticated subject.");
-    if (record.content.length > 1_000_000 ||
+    if (typeof record.content !== "string" || record.content.length > 1_000_000 ||
+        !record.provenance ||
         `sha256:${createHash("sha256").update(record.content).digest("hex")}` !== record.provenance.contentDigest) {
       errors.push("Memory content must be the exact content verified by its matching PURIFICATION digest.");
     }
