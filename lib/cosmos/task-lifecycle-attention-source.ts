@@ -23,6 +23,14 @@ export interface TaskLifecycleEventReader {
   ): Promise<TaskLifecycleAttentionEvent[]>;
 }
 
+export type TaskLifecycleAttentionSourceOptions = {
+  /** Maximum accepted age of a transition, default 5 minutes. */
+  maxEventAgeMs?: number;
+  /** Permitted clock skew into the future, default 60 seconds. */
+  maxFutureSkewMs?: number;
+  now?: () => Date;
+};
+
 const URGENT_STATES = new Set<TaskState>([
   "BLOCKED", "NEEDS_REAPPROVAL", "RECOVERING", "FAILED",
 ]);
@@ -91,11 +99,28 @@ function toAttentionSignal(event: TaskLifecycleAttentionEvent): AttentionSignal 
 
 /**
  * Read-only adapter from trusted COSMOS task lifecycle events to Attention signals.
- * The injected reader owns authentication, tenant scoping, freshness and event integrity.
- * This adapter does not write to the task ledger or synthesize evidence references.
+ * The injected reader still owns authentication, tenant scoping and event integrity.
+ * This adapter independently enforces event freshness and does not write to the ledger.
  */
 export class TaskLifecycleAttentionSource implements AttentionSignalSource {
-  constructor(private readonly reader: TaskLifecycleEventReader) {}
+  private readonly now: () => Date;
+  private readonly maxEventAgeMs: number;
+  private readonly maxFutureSkewMs: number;
+
+  constructor(
+    private readonly reader: TaskLifecycleEventReader,
+    options: TaskLifecycleAttentionSourceOptions = {},
+  ) {
+    this.now = options.now ?? (() => new Date());
+    this.maxEventAgeMs = options.maxEventAgeMs ?? 5 * 60_000;
+    this.maxFutureSkewMs = options.maxFutureSkewMs ?? 60_000;
+    if (!Number.isFinite(this.maxEventAgeMs) || this.maxEventAgeMs < 0) {
+      throw new TypeError("maxEventAgeMs must be a non-negative finite number.");
+    }
+    if (!Number.isFinite(this.maxFutureSkewMs) || this.maxFutureSkewMs < 0) {
+      throw new TypeError("maxFutureSkewMs must be a non-negative finite number.");
+    }
+  }
 
   async loadSignals(
     request: OptimizationRequest,
@@ -111,6 +136,14 @@ export class TaskLifecycleAttentionSource implements AttentionSignalSource {
     return events.map((event) => {
       if (!isValidEvent(event)) {
         throw new TypeError("Task lifecycle reader returned an invalid transition event.");
+      }
+      const occurredAt = Date.parse(event.occurredAt);
+      const ageMs = this.now().getTime() - occurredAt;
+      if (ageMs > this.maxEventAgeMs) {
+        throw new RangeError("Task lifecycle reader returned a stale transition event.");
+      }
+      if (ageMs < -this.maxFutureSkewMs) {
+        throw new RangeError("Task lifecycle reader returned a future-dated transition event.");
       }
       return toAttentionSignal(event);
     });
