@@ -93,7 +93,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const sql = getSql();
-    const rows = await sql`
+    const transaction = await sql.transaction([
+      sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${access.principal.tenantId}, true), set_config('app.subject_id', ${access.principal.subject}, true)`,
+      sql`
       SELECT c.id, c.title, c.created_at, c.updated_at,
         (SELECT COUNT(*)::int FROM messages m WHERE m.conversation_id = c.id) AS message_count
       FROM conversations c
@@ -101,7 +103,9 @@ export async function GET(request: NextRequest) {
         AND c.owner_subject = ${access.principal.subject}
       ORDER BY c.updated_at DESC
       LIMIT 50
-    `;
+    `,
+    ]);
+    const rows = transaction[1] as unknown as Array<Record<string, unknown>>;
     return NextResponse.json({ conversations: rows });
   } catch {
     return apiError("CONVERSATION_READ_FAILED", "Could not load tenant-scoped conversations.", 503);
@@ -133,7 +137,9 @@ export async function POST(request: NextRequest) {
   try {
     const sql = getSql();
     const title = parsed.data.title ?? parsed.data.message.slice(0, 72);
-    const rows = await sql`
+    const transaction = await sql.transaction([
+      sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${access.principal.tenantId}, true), set_config('app.subject_id', ${access.principal.subject}, true)`,
+      sql`
       WITH new_conversation AS (
         INSERT INTO conversations (title, tenant_id, owner_subject)
         VALUES (${title}, ${access.principal.tenantId}, ${access.principal.subject})
@@ -148,7 +154,9 @@ export async function POST(request: NextRequest) {
       SELECT c.id, c.title, c.created_at, c.updated_at
       FROM new_conversation c
       JOIN new_message m ON m.conversation_id = c.id
-    `;
+    `,
+    ]);
+    const rows = transaction[1] as unknown as Array<Record<string, unknown>>;
     return NextResponse.json({ conversation: rows[0], stored: true }, { status: 201 });
   } catch {
     return apiError("CONVERSATION_WRITE_FAILED", "Could not save the conversation.", 503);
