@@ -13,7 +13,8 @@
     "test:cosmaxx": "tsx --test tests/cosmaxx/*.test.ts",
     "test:contracts": "node --experimental-strip-types --test tests/cosmos-contracts.test.mjs tests/canonical-warp-gate-adapter.test.mjs tests/canonical-workflow-authorizer.test.mjs tests/canonical-evidence-adapter.test.mjs tests/warp-gate-grant-v11-contract.test.mjs tests/canonical-warp-gate-v12-adapter.test.mjs tests/warp-gate-cross-language-fixture.test.mjs tests/canonical-workflow-authorizer-v12.test.mjs tests/warp-gate-ed25519-verifier.test.mjs",
     "test": "npm run test:cosmos && npm run test:cosmaxx",
-    "test:all": "npm run test && npm run test:contracts"
+    "test:all": "npm run test && npm run test:contracts",
+    "benchmark:attention": "tsx benchmarks/attention-engine.bench.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
