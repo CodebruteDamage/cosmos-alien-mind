@@ -9,7 +9,7 @@ import {
 import type { ContinuityCheckpointV1, ContinuityEventV1 } from "@/lib/continuity/contracts";
 import { NeonContinuityStore } from "@/lib/continuity/neon-store";
 import type { AuthenticatedPrincipal } from "./identity";
-import { createTrustedWorkflowAuthorizer } from "./trusted-workflow-authorizer";
+import { createTrustedWorkflowAuthorizer, workflowIdempotencyKey } from "./trusted-workflow-authorizer";
 import { createCosmosBuiltinCapabilityHandlers } from "./builtin-capability-handlers";
 
 type ContinuityPort = Pick<NeonContinuityStore, "appendEvent" | "appendCheckpoint" | "getLatestCheckpoint">;
@@ -95,6 +95,7 @@ export async function runGovernedWorkflow(input: {
   return executeWorkflow(input.workflow, {
     handlers: { ...input.handlers, ...builtinHandlers },
     authorize,
+    makeIdempotencyKey: (workflowId, stepId) => workflowIdempotencyKey(input.principal.tenantId, input.principal.subject, workflowId, input.workflow.version, stepId),
     onEvent,
   });
 }
