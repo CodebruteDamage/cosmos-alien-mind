@@ -75,7 +75,7 @@ Acceptance cases:
 
 Run: `npm run benchmark:attention`
 
-The cloud workflow benchmarks batch sizes 1, 50, 100, 200 and 500 using deterministic synthetic inputs. It performs warm-up iterations and seven measured samples per batch size, then records:
+The cloud workflow benchmarks batch sizes 1, 50, 100, 200 and 500 using deterministic synthetic inputs. It performs warm-up iterations and 31 measured samples per batch size, then records:
 
 - Per-evaluation latency: min, p50, p95, p99, max and mean.
 - Evaluations per second and signals per second.
