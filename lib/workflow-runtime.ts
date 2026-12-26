@@ -67,12 +67,20 @@ export type WorkflowRuntimeOptions = {
   authorize: (step: WorkflowStep, workflow: WorkflowDefinition) => PolicyDecision | Promise<PolicyDecision>;
   now?: () => number;
   makeIdempotencyKey?: (workflowId: string, stepId: string) => string;
+  onEvent?: (event: RuntimeEvent) => Promise<void> | void;
 };
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
 const CAPABILITY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
 const MAX_TIMEOUT_MS = 60_000;
 const MAX_RETRIES_PER_STEP = 3;
+
+class RuntimeEventPersistenceError extends Error {
+  constructor() {
+    super("Durable runtime event persistence failed; execution blocked.");
+    this.name = "RuntimeEventPersistenceError";
+  }
+}
 
 function validateDefinition(workflow: WorkflowDefinition): string | null {
   if (!ID_PATTERN.test(workflow.id)) return "Invalid workflow ID.";
@@ -112,35 +120,42 @@ export async function executeWorkflow(
   const now = options.now ?? Date.now;
   const startedAt = now();
 
-  const emit = (type: string, stepId?: string, detail: Record<string, unknown> = {}) => {
-    events.push({
+  const emit = async (type: string, stepId?: string, detail: Record<string, unknown> = {}) => {
+    const event: RuntimeEvent = {
       at: new Date(now()).toISOString(),
       type,
       workflowId: workflow.id,
       ...(stepId ? { stepId } : {}),
       detail,
-    });
+    };
+    events.push(event);
+    try {
+      await options.onEvent?.(event);
+    } catch {
+      throw new RuntimeEventPersistenceError();
+    }
   };
 
+  try {
   const invalid = validateDefinition(workflow);
   if (invalid) {
-    emit("workflow.rejected", undefined, { reason: invalid });
+    await emit("workflow.rejected", undefined, { reason: invalid });
     return { workflowId: workflow.id, status: "blocked", outputs, events, error: invalid };
   }
 
-  emit("workflow.started", undefined, { version: workflow.version, stepCount: workflow.steps.length });
+  await emit("workflow.started", undefined, { version: workflow.version, stepCount: workflow.steps.length });
   let retriesUsed = 0;
 
   for (const step of workflow.steps) {
     if (now() - startedAt >= workflow.limits.maxDurationMs) {
       const error = "Workflow time budget exhausted.";
-      emit("workflow.blocked", step.id, { reason: error });
+      await emit("workflow.blocked", step.id, { reason: error });
       return { workflowId: workflow.id, status: "blocked", outputs, events, error };
     }
 
     if (step.kind === "delete" || step.risk === "high" || step.risk === "critical") {
       const error = "This runtime slice permits unattended execution only for non-destructive, low/moderate-risk steps approved by policy.";
-      emit("step.blocked", step.id, { reason: error, kind: step.kind, risk: step.risk });
+      await emit("step.blocked", step.id, { reason: error, kind: step.kind, risk: step.risk });
       return { workflowId: workflow.id, status: "blocked", outputs, events, error };
     }
 
@@ -149,18 +164,18 @@ export async function executeWorkflow(
       decision = await options.authorize(step, workflow);
     } catch {
       const error = "Policy evaluation failed; execution was blocked.";
-      emit("step.blocked", step.id, { reason: error });
+      await emit("step.blocked", step.id, { reason: error });
       return { workflowId: workflow.id, status: "blocked", outputs, events, error };
     }
     if (!decision.allowed) {
-      emit("step.blocked", step.id, { reason: decision.reason, capability: step.capability });
+      await emit("step.blocked", step.id, { reason: decision.reason, capability: step.capability });
       return { workflowId: workflow.id, status: "blocked", outputs, events, error: decision.reason };
     }
 
     const handler = options.handlers[step.capability];
     if (!handler) {
       const error = `Capability handler is not registered: ${step.capability}`;
-      emit("step.failed", step.id, { reason: error });
+      await emit("step.failed", step.id, { reason: error });
       return { workflowId: workflow.id, status: "failed", outputs, events, error };
     }
 
@@ -180,7 +195,7 @@ export async function executeWorkflow(
       const controller = new AbortController();
       const timeoutMs = step.timeoutMs ?? 10_000;
       let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-      emit("step.started", step.id, { attempt: attempt + 1, capability: step.capability, idempotencyKey });
+      await emit("step.started", step.id, { attempt: attempt + 1, capability: step.capability, idempotencyKey });
 
       try {
         const timeout = new Promise<never>((_, reject) => {
@@ -197,12 +212,13 @@ export async function executeWorkflow(
           throw new Error("Postcondition verification did not pass.");
         }
         outputs[step.id] = result.output;
-        emit("step.verified", step.id, { attempt: attempt + 1, evidence: result.evidence ?? [] });
+        await emit("step.verified", step.id, { attempt: attempt + 1, evidence: result.evidence ?? [] });
         succeeded = true;
         break;
       } catch (error) {
+        if (error instanceof RuntimeEventPersistenceError) throw error;
         lastError = error instanceof Error ? error.message : "Unknown step error.";
-        emit("step.attempt_failed", step.id, { attempt: attempt + 1, reason: lastError });
+        await emit("step.attempt_failed", step.id, { attempt: attempt + 1, reason: lastError });
         if (attempt < retries) retriesUsed += 1;
       } finally {
         if (timeoutHandle) clearTimeout(timeoutHandle);
@@ -210,11 +226,17 @@ export async function executeWorkflow(
     }
 
     if (!succeeded) {
-      emit("workflow.failed", step.id, { reason: lastError });
+      await emit("workflow.failed", step.id, { reason: lastError });
       return { workflowId: workflow.id, status: "failed", outputs, events, error: lastError };
     }
   }
 
-  emit("workflow.completed", undefined, { verifiedSteps: Object.keys(outputs).length });
+  await emit("workflow.completed", undefined, { verifiedSteps: Object.keys(outputs).length });
   return { workflowId: workflow.id, status: "completed", outputs, events };
+  } catch (error) {
+    const message = error instanceof RuntimeEventPersistenceError
+      ? error.message
+      : "Workflow host integration failed; execution blocked.";
+    return { workflowId: workflow.id, status: "blocked", outputs, events, error: message };
+  }
 }
