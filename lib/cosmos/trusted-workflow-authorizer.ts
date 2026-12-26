@@ -84,10 +84,15 @@ export function createTrustedWorkflowAuthorizer(
     return async () => ({ allowed: false, reason: "WARP GATE trusted runtime is not configured; workflow execution blocked." });
   }
 
-  const verifierPort = createTrustedWarpGateV12Port(async () => {
-    throw new Error("WARP GATE HTTP transport is configured separately.");
-  }, env);
-  const gate: WarpGateV12Port = createWarpGateV12HttpPort(config, verifierPort.verifyAndConsume);
+  let gate: WarpGateV12Port;
+  try {
+    const verifierPort = createTrustedWarpGateV12Port(async () => {
+      throw new Error("WARP GATE HTTP transport is configured separately.");
+    }, env);
+    gate = createWarpGateV12HttpPort(config, verifierPort.verifyAndConsume);
+  } catch {
+    return async () => ({ allowed: false, reason: "WARP GATE verifier configuration is invalid; workflow execution blocked." });
+  }
 
   const authorize = createWarpGateV12WorkflowAuthorizer({
     gate,
