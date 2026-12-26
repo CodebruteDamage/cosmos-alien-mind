@@ -3,6 +3,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { authenticateApiRequest } from "@/lib/cosmos/api-auth";
 import { authorizeProtectedOperation } from "@/lib/cosmos/authorization";
+import { getConversationWarpGateProvider } from "@/lib/cosmos/conversation-warp-gate-provider";
 import { getSql } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -75,7 +76,7 @@ async function authorize(request: NextRequest, operation: "conversation.read" | 
     return { ok: false as const, response: apiError(authentication.reason, "A valid authenticated session is required.", authentication.status) };
   }
 
-  const decision = await authorizeProtectedOperation(authentication.principal, operation);
+  const decision = await authorizeProtectedOperation(authentication.principal, operation, getConversationWarpGateProvider());
   if (!decision.allow) {
     const status = decision.reason === "WARP_GATE_NOT_CONFIGURED" || decision.reason === "WARP_GATE_UNAVAILABLE" ? 503 : 403;
     return { ok: false as const, response: apiError(decision.reason, "WARP GATE did not authorize this operation.", status) };
