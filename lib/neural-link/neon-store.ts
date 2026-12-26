@@ -39,6 +39,8 @@ export type NeuralLinkCaptureMetadata = {
   reason: string;
   correlationId: string;
   policyVersion: string;
+  purificationScanId: string;
+  purificationItemId: string;
   evidenceRefs?: string[];
 };
 
@@ -97,8 +99,10 @@ export class NeonNeuralLinkStore {
     }
     if (record.createdBy !== principal.subject) errors.push("createdBy must match the authenticated subject.");
     if (record.trustState !== "unverified") errors.push("Newly captured memory must start unverified.");
-    if (!nonEmpty(metadata.reason) || !nonEmpty(metadata.correlationId) || !nonEmpty(metadata.policyVersion)) {
-      errors.push("Capture reason, correlationId and policyVersion are required.");
+    if (!nonEmpty(metadata.reason) || !nonEmpty(metadata.correlationId) || !nonEmpty(metadata.policyVersion) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(metadata.purificationScanId) ||
+        !nonEmpty(metadata.purificationItemId)) {
+      errors.push("Capture reason, correlationId, policyVersion and a valid PASS PURIFICATION scan reference are required.");
     }
     const evidenceRefs = metadata.evidenceRefs ?? [];
     if (!Array.isArray(evidenceRefs) || !evidenceRefs.every(nonEmpty)) {
@@ -111,7 +115,19 @@ export class NeonNeuralLinkStore {
       const transaction = await sql.transaction([
         sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
         sql`
-        WITH inserted_record AS (
+        WITH approved_scan AS (
+          SELECT scan_id
+          FROM cosmos_purification_scans
+          WHERE tenant_id = ${principal.tenantId}
+            AND subject_id = ${principal.subject}
+            AND scan_id = ${metadata.purificationScanId}::uuid
+            AND item_id = ${metadata.purificationItemId}
+            AND source_id = ${record.provenance.sourceId}
+            AND source_version IS NOT DISTINCT FROM ${record.provenance.sourceVersion ?? null}
+            AND content_digest = ${record.provenance.contentDigest}
+            AND disposition = 'PASS'
+        ),
+        inserted_record AS (
           INSERT INTO cosmos_neural_memory_records (
             tenant_id, subject_id, record_id, logical_record_key, schema_version,
             objective_id, memory_class, content, provenance, trust_state, confidence,
@@ -127,6 +143,15 @@ export class NeonNeuralLinkStore {
             ${principal.subject}, ${record.recordVersion}, ${record.supersedesRecordId ?? null},
             ${record.sensitivityLabel}
           )
+          SELECT
+            ${record.tenantId}, ${record.subjectId}, ${record.recordId},
+            ${record.logicalRecordKey}, ${record.schemaVersion}, ${record.objectiveId ?? null},
+            ${record.memoryClass}, ${record.content}, ${JSON.stringify(record.provenance)}::jsonb,
+            'unverified', ${record.confidence ? JSON.stringify(record.confidence) : null}::jsonb,
+            ${record.observedAt}::timestamptz, ${record.expiresAt ?? null}::timestamptz,
+            ${record.retentionClass}, NOW(), ${principal.subject}, ${record.recordVersion},
+            ${record.supersedesRecordId ?? null}, ${record.sensitivityLabel}
+          FROM approved_scan
           RETURNING record_id
         ),
         inserted_events AS (
