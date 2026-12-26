@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getSql } from "@/lib/db";
 import type { AuthenticatedPrincipal } from "@/lib/cosmos/identity";
 import {
@@ -38,7 +39,9 @@ export class NeonPurificationStore {
     if (input.sourceId !== source.sourceId ||
         input.sourceVersion !== source.sourceVersion ||
         !input.itemId.trim() || !source.sourceId.trim() ||
+        typeof input.content !== "string" || input.content.length > 1_000_000 ||
         !/^sha256:[a-f0-9]{64}$/i.test(input.contentDigest) ||
+        `sha256:${createHash("sha256").update(input.content).digest("hex")}` !== input.contentDigest ||
         !["unverified", "reviewed", "approved", "rejected", "superseded"].includes(input.trustState) ||
         !["public", "internal", "confidential", "restricted"].includes(input.sensitivity) ||
         (input.content !== undefined && (typeof input.content !== "string" || input.content.length > 1_000_000)) ||
