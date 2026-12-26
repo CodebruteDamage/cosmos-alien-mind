@@ -36,6 +36,35 @@ function readConfig(env: NodeJS.ProcessEnv): TrustedWorkflowConfig | undefined {
   }
 }
 
+function capabilityScope(step: WorkflowStep): { values: string[]; error?: string } {
+  const values: string[] = [];
+  const add = (label: string, value: unknown) => {
+    if (typeof value !== "string" || value.trim().length === 0 || value.length > 150) {
+      return false;
+    }
+    values.push(`${label}:${value}`);
+    return true;
+  };
+
+  if (step.capability === "cosmos.neural_link.retrieve") {
+    if (!add("objective", step.input.objectiveId)) return { values, error: "Neural Link retrieval requires a bounded objectiveId." };
+    const classes = step.input.memoryClasses;
+    const allowed = ["APPROVED_KNOWLEDGE", "TASK_CONTEXT", "EXTERNAL_EVIDENCE"];
+    if (!Array.isArray(classes) || classes.length === 0 ||
+        !classes.every((value) => typeof value === "string" && allowed.includes(value))) {
+      return { values, error: "Neural Link retrieval memory classes are invalid or include untrusted input." };
+    }
+    for (const value of classes) values.push(`memory_class:${value}`);
+  } else if (step.capability === "cosmos.continuity.resume") {
+    if (!add("session", step.input.sessionId)) return { values, error: "Continuity resume requires a bounded sessionId." };
+  } else if (step.capability === "cosmos.purification.scan") {
+    if (!add("source", step.input.sourceId) || !add("item", step.input.itemId)) {
+      return { values, error: "PURIFICATION requires bounded sourceId and itemId values." };
+    }
+  }
+  return { values };
+}
+
 /**
  * Binds the existing sequential workflow executor to the trusted WARP GATE v1.2
  * issuer and the existing Ed25519/replay verifier. It does not dispatch handlers
@@ -55,7 +84,7 @@ export function createTrustedWorkflowAuthorizer(
   }, env);
   const gate: WarpGateV12Port = createWarpGateV12HttpPort(config, verifierPort.verifyAndConsume);
 
-  return createWarpGateV12WorkflowAuthorizer({
+  const authorize = createWarpGateV12WorkflowAuthorizer({
     gate,
     buildEnvelope: ({ workflow, step }) => {
       const now = new Date();
@@ -83,7 +112,7 @@ export function createTrustedWorkflowAuthorizer(
           idempotencyKey: `${workflow.id}:${step.id}`,
           capability: step.capability,
           action: step.kind,
-          scope: [`tenant:${principal.tenantId}`, `subject:${principal.subject}`, `capability:${step.capability}`],
+          scope: [`tenant:${principal.tenantId}`, `subject:${principal.subject}`, `capability:${step.capability}`, ...capabilityScope(step).values],
           parametersDigest: digestParameters(step.input),
         },
         classification: {
@@ -110,4 +139,9 @@ export function createTrustedWorkflowAuthorizer(
       };
     },
   });
+  return async (step, workflow) => {
+    const scoped = capabilityScope(step);
+    if (scoped.error) return { allowed: false, reason: scoped.error };
+    return authorize(step, workflow);
+  };
 }
