@@ -53,7 +53,7 @@ Duplicate signals sharing a deduplication key retain one representative. Route p
 
 A route of FOCUS or ESCALATE is never an execution grant. The report explicitly returns `executionAuthorized: false`.
 
-## Validation
+## Correctness validation
 
 Test file: `test/cosmos/attention-engine.test.ts`  
 Run: `npm run test:cosmos`
@@ -71,10 +71,23 @@ Acceptance cases:
 - ATT-010 unavailable-provider recovery routing
 - ATT-011 escalation preservation during duplicate suppression
 
+## Performance benchmark
+
+Run: `npm run benchmark:attention`
+
+The cloud workflow benchmarks batch sizes 1, 50, 100, 200 and 500 using deterministic synthetic inputs. It performs warm-up iterations and seven measured samples per batch size, then records:
+
+- Per-evaluation latency: min, p50, p95, p99, max and mean.
+- Evaluations per second and signals per second.
+- Informational process heap delta.
+- Node version, runner platform, architecture and CPU model.
+
+GitHub Actions uploads `artifacts/attention-benchmark.json` as a 30-day artifact. The benchmark is a sequential single-process microbenchmark, not a production concurrency or stress test. Heap delta is GC-sensitive. No pass/fail performance threshold is asserted until a stable baseline is collected on comparable runners.
+
 ## Limitations and release gates
 
 - This milestone is stateless; memory, audit persistence and telemetry transport are not implemented.
 - Input confidence and source status are caller-supplied and require trusted upstream provenance.
 - The engine is not connected to production COSMAXX or WARP GATE adapters.
 - Local Core integration and local test execution remain pending until the authorized workstation is online.
-- A passing isolated test suite is necessary but not sufficient for L4 qualification or production deployment.
+- Passing CI and a benchmark run are necessary but not sufficient for L4 qualification or production deployment.
