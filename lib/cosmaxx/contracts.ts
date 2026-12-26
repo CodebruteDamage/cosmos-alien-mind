@@ -18,6 +18,12 @@ export type EvidenceReference = {
   digest?: string;
 };
 
+export type AttentionRecommendationOrigin = {
+  engine: "COSMOS ATTENTION ENGINE";
+  route: "FOCUS" | "MONITOR" | "ESCALATE";
+  signal_id: string;
+};
+
 export type OptimizationRequest = {
   schema_version: typeof COSMAXX_CONTRACT_VERSION;
   request_id: string;
@@ -39,6 +45,8 @@ export type OptimizationRecommendation = {
   confidence?: number;
   impact: "low" | "medium" | "high" | "critical";
   requires_approval: true;
+  /** Optional source provenance for constrained cross-domain governance routing. */
+  origin?: AttentionRecommendationOrigin;
 };
 
 export type OptimizationResult = {

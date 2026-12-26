@@ -10,6 +10,11 @@ export type CosmaxxRuntimeAdapterOptions = {
   timeoutMs?: number;
   authorizationTimeoutMs?: number;
   now?: () => Date;
+  /** Host-only trust anchor: cross-domain Attention escalation is accepted only when
+   * the configured optimizer is this exact trusted instance. Recommendation metadata
+   * alone is never proof of provenance.
+   */
+  trustedAttentionOptimizer?: CosmaxxOptimizer;
 };
 
 export class CosmaxxAdapterError extends Error {
@@ -58,7 +63,46 @@ function validateRequest(value: unknown): string[] {
   }
   return errors;
 }
-function validateRecommendations(domainId: OptimizationRequest["domain_id"], value: unknown): string[] {
+function validateAttentionOrigin(value: unknown): value is {
+  engine: "COSMOS ATTENTION ENGINE";
+  route: "FOCUS" | "MONITOR" | "ESCALATE";
+  signal_id: string;
+} {
+  return isRecord(value) &&
+    value.engine === "COSMOS ATTENTION ENGINE" &&
+    ["FOCUS", "MONITOR", "ESCALATE"].includes(String(value.route)) &&
+    isNonEmptyString(value.signal_id);
+}
+function validateRecommendationDomain(
+  requestDomain: OptimizationRequest["domain_id"],
+  entry: RecordValue,
+  trustedAttentionOptimizer: boolean,
+): string[] {
+  const errors: string[] = [];
+  if (entry.origin === undefined) {
+    if (entry.domain_id !== requestDomain) errors.push("Recommendation domain_id does not match the request domain.");
+    return errors;
+  }
+  if (!validateAttentionOrigin(entry.origin)) {
+    errors.push("Recommendation origin metadata is malformed.");
+    if (entry.domain_id !== requestDomain) errors.push("Recommendation domain_id does not match the request domain.");
+    return errors;
+  }
+  if (entry.origin.route === "ESCALATE") {
+    if (entry.domain_id !== "GOVERN") errors.push("Attention ESCALATE recommendations must route to GOVERN.");
+    if (entry.domain_id === "GOVERN" && !trustedAttentionOptimizer) {
+      errors.push("Cross-domain GOVERN routing requires a host-configured trusted Attention optimizer instance.");
+    }
+  } else if (entry.domain_id !== requestDomain) {
+    errors.push("Only Attention ESCALATE recommendations may cross into the GOVERN domain.");
+  }
+  return errors;
+}
+function validateRecommendations(
+  domainId: OptimizationRequest["domain_id"],
+  value: unknown,
+  trustedAttentionOptimizer: boolean,
+): string[] {
   if (!Array.isArray(value)) return ["Optimizer returned an invalid recommendations payload."];
   const errors: string[] = [];
   value.forEach((entry, index) => {
@@ -66,7 +110,7 @@ function validateRecommendations(domainId: OptimizationRequest["domain_id"], val
     if (!isNonEmptyString(entry.id) || !isNonEmptyString(entry.title) || !isNonEmptyString(entry.rationale)) {
       errors.push("Each recommendation requires an id, title and rationale.");
     }
-    if (entry.domain_id !== domainId) errors.push("Recommendation domain_id does not match the request domain.");
+    errors.push(...validateRecommendationDomain(domainId, entry, trustedAttentionOptimizer));
     if (entry.requires_approval !== true) errors.push("All recommendations must retain the human-approval requirement.");
     if (entry.confidence !== undefined && (typeof entry.confidence !== "number" ||
       !Number.isFinite(entry.confidence) || entry.confidence < 0 || entry.confidence > 1)) {
@@ -133,7 +177,9 @@ export class CosmaxxRuntimeAdapter {
         this.options.optimizer.optimize(validRequest, controller.signal), this.timeoutMs,
         "COSMAXX optimizer timed out.", () => controller.abort(),
       );
-      const recommendationErrors = validateRecommendations(validRequest.domain_id, recommendations);
+      const trustedAttentionOptimizer = this.options.trustedAttentionOptimizer !== undefined &&
+        this.options.optimizer === this.options.trustedAttentionOptimizer;
+      const recommendationErrors = validateRecommendations(validRequest.domain_id, recommendations, trustedAttentionOptimizer);
       if (recommendationErrors.length) return this.result(base, "failed", [], recommendationErrors);
       return this.result(base, "completed", recommendations as OptimizationRecommendation[], []);
     } catch (error) {
