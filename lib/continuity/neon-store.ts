@@ -136,7 +136,16 @@ export class NeonContinuityStore {
         sql`
         SELECT checkpoint_id, tenant_id, subject_id, session_id, sequence, status,
           objective, completed_step_ids, pending_step_ids, evidence_refs,
-          source_event_ids, created_at, schema_version
+          source_event_ids, created_at, schema_version,
+          (
+            SELECT COUNT(DISTINCT e.event_id)::int
+            FROM jsonb_array_elements_text(cosmos_session_checkpoints.source_event_ids) AS source(event_id)
+            JOIN cosmos_session_continuity_events e
+              ON e.event_id = source.event_id
+             AND e.tenant_id = cosmos_session_checkpoints.tenant_id
+             AND e.subject_id = cosmos_session_checkpoints.subject_id
+             AND e.session_id = cosmos_session_checkpoints.session_id
+          ) AS verified_source_count
         FROM cosmos_session_checkpoints
         WHERE tenant_id = ${principal.tenantId}
           AND subject_id = ${principal.subject}
@@ -148,6 +157,9 @@ export class NeonContinuityStore {
       const rows = transaction[1] as unknown as Array<Record<string, unknown>>;
       const row = rows[0] as Record<string, unknown> | undefined;
       if (!row) return null;
+      if (Number(row.verified_source_count) !== (row.source_event_ids as string[]).length) {
+        throw new ContinuityStoreError("Stored checkpoint references missing or out-of-scope continuity events.");
+      }
       const time = row.created_at instanceof Date
         ? row.created_at.toISOString()
         : new Date(String(row.created_at)).toISOString();
