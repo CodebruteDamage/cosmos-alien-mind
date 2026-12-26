@@ -18,7 +18,7 @@ CREATE INDEX IF NOT EXISTS cosmos_warp_gate_grant_consumptions_expiry_idx
 CREATE OR REPLACE FUNCTION cosmos_consume_warp_gate_grant(
   p_grant_id TEXT, p_tenant_id TEXT, p_request_nonce_digest TEXT, p_expires_at TIMESTAMPTZ
 )
-RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $
 BEGIN
   IF p_grant_id IS NULL OR length(p_grant_id) NOT BETWEEN 1 AND 160
      OR p_tenant_id IS NULL OR length(p_tenant_id) NOT BETWEEN 1 AND 160
@@ -28,7 +28,7 @@ BEGIN
   END IF;
 
   BEGIN
-    INSERT INTO cosmos_warp_gate_grant_consumptions (grant_id, tenant_id, request_nonce_digest, expires_at)
+    INSERT INTO public.cosmos_warp_gate_grant_consumptions (grant_id, tenant_id, request_nonce_digest, expires_at)
     VALUES (p_grant_id, p_tenant_id, p_request_nonce_digest, p_expires_at);
     RETURN TRUE;
   EXCEPTION WHEN unique_violation THEN
