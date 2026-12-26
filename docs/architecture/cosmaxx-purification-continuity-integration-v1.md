@@ -72,6 +72,17 @@ Server-side adapters are implemented for Neural Link capture/retrieval, continui
 - Missing issuer URL/token, key, issuer/audience, policy version, or database configuration leaves the provider unavailable; the conversation API remains denied. No local allow path exists.
 - This is a transport contract and application wiring, not a claim that the WARP GATE issuer service is deployed or configured. The issuer must implement `POST {request: WarpGateV12Request}` and return the normalized signed v1.2 grant object before end-to-end authorization can pass.
 
+## Governed workflow runtime integration
+
+- `runGovernedWorkflow` is the single host entrypoint over the existing sequential workflow executor; it does not create another orchestrator or task owner.
+- Every step is authorized through a host-built WARP GATE v1.2 envelope. The envelope binds the verified principal, task/workflow/step, exact parameter digest, action, risk, tenant/subject, capability and capability-specific objective/session/source scope.
+- The existing Ed25519 verifier and Neon single-use replay store verify and consume the signed grant before the registered handler is called.
+- The workflow executor now awaits a durable event sink. If continuity event/checkpoint persistence fails, execution blocks. A persistence failure is not treated as a retryable handler failure.
+- Runtime events and checkpoints are appended through the existing Continuity store. Checkpoints are written after workflow start, each verified step and terminal outcomes. Resume revalidates that every referenced source event still exists in the same tenant, subject and session.
+- Built-in bounded capabilities are registered for Neural Link retrieval, Continuity resume and PURIFICATION scan. Neural Link retrieval excludes untrusted memory classes. PURIFICATION treats caller-supplied content as unverified, stores only digest/findings, and therefore cannot produce PASS or authorize memory capture.
+- No Neural Link capture/promotion handler is registered. Memory capture requires a separately approved governance and trust-source design. High/critical-risk and destructive workflow steps are blocked before consuming a WARP GATE grant.
+- The workflow runtime remains sequential, and only explicitly registered server-side handlers execute. There is no model-generated code execution.
+
 ## Activation gates
 
 Before application use:
