@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
+import { TASK_STATES, type TaskRisk, type TaskState } from "../orchestration/task-ledger";
 import type { OptimizationRequest } from "../cosmaxx/contracts";
 import type { AttentionSignal } from "./attention-engine";
 import type { AttentionSignalSource } from "./attention-cosmaxx-optimizer";
-import type { TaskRisk, TaskState } from "../orchestration/task-ledger";
 
 export type TaskLifecycleAttentionEvent = {
   taskId: string;
@@ -30,6 +30,8 @@ const HIGH_IMPACT_STATES = new Set<TaskState>([
   "AUTHORIZED", "EXECUTING", "VALIDATING", "BLOCKED",
   "NEEDS_REAPPROVAL", "RECOVERING", "FAILED",
 ]);
+const TASK_RISKS: readonly TaskRisk[] = ["read_only", "side_effect", "consequential"];
+const SOURCE_STATUSES = ["healthy", "degraded", "unavailable"] as const;
 
 function stableSignalId(taskId: string, version: number): string {
   const digest = createHash("sha256")
@@ -51,6 +53,20 @@ function transitionTitle(from: TaskState, to: TaskState): string {
   return `Task lifecycle transition: ${from} → ${to}`;
 }
 
+function isValidEvent(event: unknown): event is TaskLifecycleAttentionEvent {
+  if (!event || typeof event !== "object") return false;
+  const value = event as Record<string, unknown>;
+  return typeof value.taskId === "string" && value.taskId.trim().length > 0 &&
+    Number.isSafeInteger(value.version) && Number(value.version) >= 1 &&
+    TASK_STATES.includes(value.from as TaskState) &&
+    TASK_STATES.includes(value.to as TaskState) &&
+    TASK_RISKS.includes(value.risk as TaskRisk) &&
+    typeof value.occurredAt === "string" && Number.isFinite(Date.parse(value.occurredAt)) &&
+    Array.isArray(value.evidenceRefs) &&
+    value.evidenceRefs.every((ref) => typeof ref === "string" && ref.trim().length > 0) &&
+    SOURCE_STATUSES.includes(value.sourceStatus as (typeof SOURCE_STATUSES)[number]);
+}
+
 function toAttentionSignal(event: TaskLifecycleAttentionEvent): AttentionSignal {
   const risk = riskForTask(event.risk);
   const urgent = URGENT_STATES.has(event.to);
@@ -66,10 +82,10 @@ function toAttentionSignal(event: TaskLifecycleAttentionEvent): AttentionSignal 
     confidence: event.sourceStatus === "healthy" ? 0.98 :
       event.sourceStatus === "degraded" ? 0.65 : 0.2,
     sourceStatus: event.sourceStatus,
-    observedAt: event.occurredAt,
+    observedAt: new Date(event.occurredAt).toISOString(),
     contextRefs: [`task-lifecycle://${stableSignalId(event.taskId, event.version)}`],
     // Empty evidence remains empty; the bridge will refuse to create a recommendation.
-    evidenceRefs: event.evidenceRefs,
+    evidenceRefs: [...event.evidenceRefs],
   };
 }
 
@@ -93,11 +109,7 @@ export class TaskLifecycleAttentionSource implements AttentionSignalSource {
     }
 
     return events.map((event) => {
-      if (!event || typeof event.taskId !== "string" || !event.taskId.trim() ||
-          !Number.isSafeInteger(event.version) || event.version < 1 ||
-          !Array.isArray(event.evidenceRefs) ||
-          !event.evidenceRefs.every((ref) => typeof ref === "string" && ref.trim()) ||
-          !Number.isFinite(Date.parse(event.occurredAt))) {
+      if (!isValidEvent(event)) {
         throw new TypeError("Task lifecycle reader returned an invalid transition event.");
       }
       return toAttentionSignal(event);
