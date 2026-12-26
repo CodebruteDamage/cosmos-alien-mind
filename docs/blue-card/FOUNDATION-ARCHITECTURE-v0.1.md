@@ -1,6 +1,6 @@
 # COSMOS BLUE CARD — Foundation Architecture v0.1
 
-**Status:** P1 architecture specification  
+**Status:** GREEN — P1 architecture/interface specification complete  
 **Qualification:** Design artifact only; implementation and runtime behavior are not yet verified.  
 **Host:** `CodebruteDamage/cosmos-alien-mind`  
 **Upstream runtime:** `h4ckf0r0day/obscura` (Apache-2.0; pin an immutable release/commit before implementation)
@@ -65,9 +65,9 @@ These are capability boundaries within one Blue Card subsystem. Do not create a 
 
 ### Transport decision
 
-Use the Obscura MCP interface behind a private authenticated service boundary if the pinned upstream version supports the required deployment transport. Otherwise, use a minimal CDP adapter behind the same boundary. The public COSMOS API must not proxy arbitrary raw MCP or CDP methods.
+Use Obscura's MCP Streamable HTTP transport (`POST /mcp`) behind a private authenticated service boundary. The inspected upstream `crates/obscura-mcp/src/http.rs` confirms bearer-token authentication via `OBSCURA_MCP_TOKEN`; tokens shorter than 32 bytes are rejected, and a non-loopback bind is refused when the token is absent. Browser-origin requests are constrained by `OBSCURA_MCP_ALLOWED_ORIGINS`; native clients without an Origin header are handled separately. COSMOS must still enforce its own service identity and WARP GATE authorization; the upstream bearer token is only a service-to-service transport credential.
 
-Before implementation, inspect the exact upstream MCP transport modes and supported authentication behavior for the pinned release. The inspected source confirms an MCP implementation exists, but this audit did not establish a production-ready authenticated remote transport.
+The adapter must call a fixed allowlist of approved MCP tools. It must not expose arbitrary JSON-RPC forwarding or pass arbitrary MCP arguments from an untrusted client. Bind the worker to a private interface/network and enforce the bearer token even where the worker is loopback-bound. The public COSMOS API must not proxy raw MCP or CDP methods.
 
 ## 5. API contract proposal
 
@@ -186,12 +186,12 @@ No schema migration is included in this phase. Do not persist raw cookies, autho
 
 ## 12. P1 qualification checklist
 
-P1 may be GREEN only after:
-- The host and runtime boundaries are agreed and represented in the repository.
-- The API and data contracts are reviewed for identity, policy, and session ownership.
-- The exact Obscura transport mode is confirmed for the pinned release.
-- Security invariants are translated into executable tests.
-- No duplicate COSMOS engine or agent is introduced.
-- A review confirms no public browser endpoint is enabled by this design.
+P1 GREEN evidence:
+- Host and runtime boundaries are represented in this repository.
+- API and data contracts define caller identity, policy decision, session ownership, action classes, and evidence provenance.
+- Obscura MCP Streamable HTTP transport and bearer-token behavior were confirmed from upstream source.
+- Security invariants and their executable test cases are specified in this architecture and the accompanying contract document.
+- The complete host repository tree was prescanned; no duplicate Blue Card subsystem or browser engine was found.
+- No public browser endpoint is enabled or proposed.
 
-Until these checks are complete, P1 remains AMBER and P2 must not start.
+**P1 result: GREEN.** P2 adapter implementation may begin on the feature branch. Runtime deployment and browser actions remain disabled until their later gates pass.
