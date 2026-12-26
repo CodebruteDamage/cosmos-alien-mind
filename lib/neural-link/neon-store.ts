@@ -14,6 +14,7 @@ import {
 
 type MemoryRow = {
   record_id: string;
+  logical_record_key: string;
   schema_version: number;
   tenant_id: string;
   subject_id: string;
@@ -56,6 +57,7 @@ function iso(value: string | Date): string {
 function mapRecord(row: MemoryRow): NeuralMemoryRecordV1 {
   return {
     recordId: row.record_id,
+    logicalRecordKey: row.logical_record_key,
     schemaVersion: 1,
     tenantId: row.tenant_id,
     subjectId: row.subject_id,
@@ -115,7 +117,7 @@ export class NeonNeuralLinkStore {
             record_version, supersedes_record_id, sensitivity_label
           ) VALUES (
             ${record.tenantId}, ${record.subjectId}, ${record.recordId},
-            ${record.recordId}, ${record.schemaVersion}, ${record.objectiveId ?? null},
+            ${record.logicalRecordKey}, ${record.schemaVersion}, ${record.objectiveId ?? null},
             ${record.memoryClass}, ${record.content}, ${JSON.stringify(record.provenance)}::jsonb,
             'unverified', ${record.confidence ? JSON.stringify(record.confidence) : null}::jsonb,
             ${record.observedAt}::timestamptz, ${record.expiresAt ?? null}::timestamptz,
@@ -160,7 +162,7 @@ export class NeonNeuralLinkStore {
       const sql = getSql();
       const rows = await sql`
         SELECT
-          record_id, schema_version, tenant_id, subject_id, objective_id,
+          record_id, logical_record_key, schema_version, tenant_id, subject_id, objective_id,
           memory_class, content, provenance, trust_state, confidence,
           observed_at, expires_at, retention_class, created_at, created_by,
           record_version, supersedes_record_id, sensitivity_label,
