@@ -39,6 +39,9 @@ export class NeonPurificationStore {
         input.sourceVersion !== source.sourceVersion ||
         !input.itemId.trim() || !source.sourceId.trim() ||
         !/^sha256:[a-f0-9]{64}$/i.test(input.contentDigest) ||
+        !["unverified", "reviewed", "approved", "rejected", "superseded"].includes(input.trustState) ||
+        !["public", "internal", "confidential", "restricted"].includes(input.sensitivity) ||
+        (input.content !== undefined && (typeof input.content !== "string" || input.content.length > 1_000_000)) ||
         Number.isNaN(Date.parse(input.capturedAt))) {
       throw new PurificationStoreError("PURIFICATION source provenance or digest is invalid.");
     }
