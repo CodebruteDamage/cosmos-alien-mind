@@ -80,7 +80,7 @@ test("malformed or authorization-positive reports are rejected", () => {
   const report = evaluateAttention({ signals: [signal()] }, { now });
   assert.throws(() => buildAttentionRecommendations(request, {
     ...report,
-    governance: { ...report.governance, executionAuthorized: true as false },
+    governance: { ...report.governance, executionAuthorized: true as unknown as false },
   }, { now }), /non-authorizing/);
 });
 
