@@ -108,6 +108,36 @@ test("ATT-009 enforces the bounded batch size and evaluates a valid batch", () =
   );
 });
 
+test("ATT-011 preserves escalation when a duplicate has a higher raw score", () => {
+  const report = evaluateAttention({
+    signals: [
+      base({
+        id: "critical-escalation",
+        dedupeKey: "same-event",
+        relevance: 10,
+        urgency: 10,
+        impact: 10,
+        risk: "critical",
+        confidence: 0.2,
+      }),
+      base({
+        id: "high-score-focus",
+        dedupeKey: "same-event",
+        relevance: 100,
+        urgency: 100,
+        impact: 100,
+        risk: "low",
+        confidence: 1,
+      }),
+    ],
+  });
+  const escalation = report.items.find((item) => item.id === "critical-escalation")!;
+  const duplicate = report.items.find((item) => item.id === "high-score-focus")!;
+  assert.equal(escalation.route, "ESCALATE");
+  assert.equal(duplicate.route, "SUPPRESS");
+  assert.equal(duplicate.duplicateOf, "critical-escalation");
+});
+
 test("ATT-010 monitors unavailable providers without treating them as healthy", () => {
   const report = evaluateAttention({
     signals: [base({ sourceStatus: "unavailable" })],
