@@ -159,11 +159,11 @@ export function getConversationWarpGateProvider(
   const config = parseConfig(env);
   if (!config) return undefined;
   try {
-    const trustedPort = createTrustedWarpGateV12Port(async ({ request }) => {
-      const port = createWarpGateV12HttpPort(config, async () => ({ valid: false }), fetch);
-      return port.authorize({ request });
+    const verifierPort = createTrustedWarpGateV12Port(async () => {
+      throw new Error("WARP GATE HTTP transport is configured separately.");
     }, env);
-    return createConversationWarpGateProvider(trustedPort, config);
+    const httpPort = createWarpGateV12HttpPort(config, verifierPort.verifyAndConsume);
+    return createConversationWarpGateProvider(httpPort, config);
   } catch {
     return undefined;
   }
