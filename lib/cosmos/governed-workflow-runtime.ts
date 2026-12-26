@@ -17,13 +17,13 @@ type ContinuityPort = Pick<NeonContinuityStore, "appendEvent" | "appendCheckpoin
 function mapContinuityEvent(event: RuntimeEvent): ContinuityEventV1["eventType"] {
   if (event.type === "workflow.started") return "SESSION_STARTED";
   if (event.type === "workflow.completed") return "COMPLETED";
-  if (["workflow.blocked", "workflow.failed", "workflow.rejected"].includes(event.type)) return "PAUSED";
+  if (["workflow.blocked", "workflow.failed", "workflow.rejected", "step.blocked", "step.failed"].includes(event.type)) return "PAUSED";
   return "CHECKPOINTED";
 }
 
 function checkpointStatus(event: RuntimeEvent): ContinuityCheckpointV1["status"] {
   if (event.type === "workflow.completed") return "COMPLETED";
-  if (["workflow.blocked", "workflow.failed", "workflow.rejected"].includes(event.type)) return "PAUSED";
+  if (["workflow.blocked", "workflow.failed", "workflow.rejected", "step.blocked", "step.failed"].includes(event.type)) return "PAUSED";
   return "ACTIVE";
 }
 
@@ -69,7 +69,7 @@ export async function runGovernedWorkflow(input: {
 
     const checkpointRequired = event.type === "workflow.started" ||
       event.type === "step.verified" ||
-      ["workflow.completed", "workflow.blocked", "workflow.failed", "workflow.rejected"].includes(event.type);
+      ["workflow.completed", "workflow.blocked", "workflow.failed", "workflow.rejected", "step.blocked", "step.failed"].includes(event.type);
     if (!checkpointRequired) return;
 
     const checkpoint: ContinuityCheckpointV1 = {
