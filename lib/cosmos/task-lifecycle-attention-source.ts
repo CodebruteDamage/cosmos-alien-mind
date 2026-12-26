@@ -1,0 +1,106 @@
+import { createHash } from "node:crypto";
+import type { OptimizationRequest } from "../cosmaxx/contracts";
+import type { AttentionSignal } from "./attention-engine";
+import type { AttentionSignalSource } from "./attention-cosmaxx-optimizer";
+import type { TaskRisk, TaskState } from "../orchestration/task-ledger";
+
+export type TaskLifecycleAttentionEvent = {
+  taskId: string;
+  version: number;
+  from: TaskState;
+  to: TaskState;
+  risk: TaskRisk;
+  occurredAt: string;
+  evidenceRefs: string[];
+  /** Trusted source-provided status; never inferred from model output. */
+  sourceStatus: "healthy" | "degraded" | "unavailable";
+};
+
+export interface TaskLifecycleEventReader {
+  listRecentTransitions(
+    request: OptimizationRequest,
+    signal: AbortSignal,
+  ): Promise<TaskLifecycleAttentionEvent[]>;
+}
+
+const URGENT_STATES = new Set<TaskState>([
+  "BLOCKED", "NEEDS_REAPPROVAL", "RECOVERING", "FAILED",
+]);
+const HIGH_IMPACT_STATES = new Set<TaskState>([
+  "AUTHORIZED", "EXECUTING", "VALIDATING", "BLOCKED",
+  "NEEDS_REAPPROVAL", "RECOVERING", "FAILED",
+]);
+
+function stableSignalId(taskId: string, version: number): string {
+  const digest = createHash("sha256")
+    .update(taskId)
+    .update(":")
+    .update(String(version))
+    .digest("hex")
+    .slice(0, 32);
+  return `task-lifecycle:${digest}`;
+}
+
+function riskForTask(risk: TaskRisk): AttentionSignal["risk"] {
+  if (risk === "consequential") return "critical";
+  if (risk === "side_effect") return "high";
+  return "low";
+}
+
+function transitionTitle(from: TaskState, to: TaskState): string {
+  return `Task lifecycle transition: ${from} → ${to}`;
+}
+
+function toAttentionSignal(event: TaskLifecycleAttentionEvent): AttentionSignal {
+  const risk = riskForTask(event.risk);
+  const urgent = URGENT_STATES.has(event.to);
+  const highImpact = HIGH_IMPACT_STATES.has(event.to);
+  return {
+    id: stableSignalId(event.taskId, event.version),
+    title: transitionTitle(event.from, event.to),
+    dedupeKey: stableSignalId(event.taskId, event.version),
+    relevance: 90,
+    urgency: urgent ? 90 : event.to === "COMPLETED" ? 15 : 55,
+    impact: highImpact ? 85 : event.to === "COMPLETED" ? 20 : 50,
+    risk,
+    confidence: event.sourceStatus === "healthy" ? 0.98 :
+      event.sourceStatus === "degraded" ? 0.65 : 0.2,
+    sourceStatus: event.sourceStatus,
+    observedAt: event.occurredAt,
+    contextRefs: [`task-lifecycle://${stableSignalId(event.taskId, event.version)}`],
+    // Empty evidence remains empty; the bridge will refuse to create a recommendation.
+    evidenceRefs: event.evidenceRefs,
+  };
+}
+
+/**
+ * Read-only adapter from trusted COSMOS task lifecycle events to Attention signals.
+ * The injected reader owns authentication, tenant scoping, freshness and event integrity.
+ * This adapter does not write to the task ledger or synthesize evidence references.
+ */
+export class TaskLifecycleAttentionSource implements AttentionSignalSource {
+  constructor(private readonly reader: TaskLifecycleEventReader) {}
+
+  async loadSignals(
+    request: OptimizationRequest,
+    signal: AbortSignal,
+  ): Promise<AttentionSignal[]> {
+    if (signal.aborted) throw new Error("Task lifecycle signal read was aborted.");
+    const events = await this.reader.listRecentTransitions(request, signal);
+    if (signal.aborted) throw new Error("Task lifecycle signal read was aborted.");
+    if (!Array.isArray(events)) {
+      throw new TypeError("Task lifecycle reader returned an invalid event collection.");
+    }
+
+    return events.map((event) => {
+      if (!event || typeof event.taskId !== "string" || !event.taskId.trim() ||
+          !Number.isSafeInteger(event.version) || event.version < 1 ||
+          !Array.isArray(event.evidenceRefs) ||
+          !event.evidenceRefs.every((ref) => typeof ref === "string" && ref.trim()) ||
+          !Number.isFinite(Date.parse(event.occurredAt))) {
+        throw new TypeError("Task lifecycle reader returned an invalid transition event.");
+      }
+      return toAttentionSignal(event);
+    });
+  }
+}
