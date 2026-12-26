@@ -15,13 +15,13 @@ const routeDetails = {
 } as const;
 
 const integrationStatus = [
-  { name: "Attention engine", state: "Implemented candidate", tone: "partial" },
-  { name: "COSMOS Core runtime", state: "Local sync pending", tone: "pending" },
-  { name: "COSMAXX", state: "Existing contract; wiring pending", tone: "partial" },
-  { name: "WARP GATE", state: "Authority retained; host adapter required", tone: "guarded" },
-  { name: "PURIFY / Evidence", state: "Evidence contract available; feed pending", tone: "partial" },
+  { name: "Attention engine", state: "Implemented candidate; CI validated", tone: "partial" },
+  { name: "COSMOS Core runtime", state: "Host integration pending", tone: "pending" },
+  { name: "COSMAXX", state: "Recommendation bridge validated; live runtime wiring pending", tone: "partial" },
+  { name: "WARP GATE", state: "Authority retained; host authorization integration pending", tone: "guarded" },
+  { name: "PURIFY / Evidence", state: "Evidence contracts validated; live evidence feed pending", tone: "partial" },
   { name: "Live telemetry", state: "Not connected", tone: "offline" },
-  { name: "Benchmark", state: "Awaiting passing CI and runtime integration", tone: "pending" },
+  { name: "Benchmark", state: "CI microbenchmark passed; production baseline pending", tone: "partial" },
 ] as const;
 
 export default function AttentionPage() {
