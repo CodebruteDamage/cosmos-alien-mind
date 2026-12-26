@@ -30,8 +30,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Type check
         run: npm run typecheck
-      - name: Attention and COSMOS tests
-        run: npm run test:cosmos
+      - name: Full COSMOS and contract test suite
+        run: npm run test:all
       - name: Lint
         run: npm run lint
       - name: Production build
