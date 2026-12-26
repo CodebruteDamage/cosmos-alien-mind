@@ -28,7 +28,7 @@ function parseConfig(env: NodeJS.ProcessEnv): RuntimeConfig | undefined {
   const policyVersion = env.WARP_GATE_POLICY_VERSION;
   if (!authorizeUrl || !serviceToken || serviceToken.length < 32 ||
       !issuer || !audience || !policyVersion || !env.WARP_GATE_ED25519_PUBLIC_KEY ||
-      !env.DATABASE_URL) return undefined;
+      !env.COSMOS_RUNTIME_DATABASE_URL) return undefined;
   try {
     const url = new URL(authorizeUrl);
     if (url.protocol !== "https:" && !(env.NODE_ENV !== "production" && url.hostname === "localhost" && url.protocol === "http:")) {
