@@ -109,7 +109,7 @@ export class NeonNeuralLinkStore {
     try {
       const sql = getSql();
       const transaction = await sql.transaction([
-        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
         sql`
         WITH inserted_record AS (
           INSERT INTO cosmos_neural_memory_records (
@@ -177,7 +177,7 @@ export class NeonNeuralLinkStore {
     try {
       const sql = getSql();
       const transaction = await sql.transaction([
-        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
         sql`
         SELECT
           record_id, logical_record_key, schema_version, tenant_id, subject_id, objective_id,
