@@ -46,6 +46,7 @@ jobs:
         run: |
           npx tsx --test test/cosmos/attention-cosmaxx-adapter.test.ts
           npx tsx --test test/cosmos/attention-runtime.test.ts
+          npx tsx --test tests/cosmaxx/attention-optimizer.test.ts
       - name: Phase 4 — WARP GATE authorization contracts
         run: npm run test:contracts
       - name: Phase 5 — canonical evidence contract validation
