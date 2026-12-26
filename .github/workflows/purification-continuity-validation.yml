@@ -1,0 +1,47 @@
+name: COSMOS Purification and Continuity Validation
+
+on:
+  push:
+    branches:
+      - cosmos/l4-continuity-purify-implementation-v1
+  pull_request:
+    branches:
+      - integration/l4-flagship-candidate-v1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmos-purification-continuity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Production dependency audit
+        continue-on-error: true
+        run: |
+          npm audit --omit=dev --json > "$RUNNER_TEMP/cosmos-production-audit.json" || true
+          node -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log("Production dependency vulnerabilities:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(JSON.stringify({name, severity:item.severity, range:item.range, via:item.via, fixAvailable:item.fixAvailable}));' "$RUNNER_TEMP/cosmos-production-audit.json"
+      - name: Type check
+        run: npm run typecheck
+      - name: COSMOS tests
+        run: npm run test:cosmos
+      - name: COSMAXX tests
+        run: npm run test:cosmaxx
+      - name: Contract tests
+        run: npm run test:contracts
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build

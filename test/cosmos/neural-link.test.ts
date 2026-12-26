@@ -10,6 +10,7 @@ import {
 
 const validRecord: NeuralMemoryRecordV1 = {
   recordId: "mem-001",
+  logicalRecordKey: "m6-contract-implementation",
   schemaVersion: 1,
   tenantId: "tenant-a",
   subjectId: "subject-a",

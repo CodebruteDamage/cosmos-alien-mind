@@ -11,7 +11,8 @@ export class NeonWarpGateReplayStore implements WarpGateReplayStore {
     const nonceDigest = createHash("sha256").update(input.requestNonce, "utf8").digest("hex");
     const sql = getSql();
     const rows = await sql`
-      SELECT cosmos_consume_warp_gate_grant(
+      SELECT cosmos_assert_tenant_rls_role() AS role_valid,
+        cosmos_consume_warp_gate_grant(
         ${input.grantId}, ${input.tenantId}, ${nonceDigest},
         ${new Date(expiresAt).toISOString()}::timestamptz
       ) AS consumed

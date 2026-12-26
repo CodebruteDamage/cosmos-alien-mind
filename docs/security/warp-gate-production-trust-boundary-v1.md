@@ -22,6 +22,23 @@ Status: Reference implementation added; production activation remains blocked.
 - SQL migration with unique grant ID and tenant+nonce constraints and an atomic single-use function.
 - Adversarial unit tests for untrusted keys, algorithm downgrade, expiry, issuer/audience drift and duplicate consumption.
 
+## Application issuer transport contract
+
+The conversation API uses `lib/cosmos/conversation-warp-gate-provider.ts` to call the authoritative WARP GATE v1.2 issuer. This adapter is fail-closed and returns no provider unless every required server-side setting is present.
+
+Required server-only settings:
+- `WARP_GATE_AUTHORIZE_URL`: HTTPS endpoint implementing the request contract below. HTTP is accepted only for localhost outside production.
+- `WARP_GATE_SERVICE_TOKEN`: server-only bearer credential, at least 32 characters.
+- `WARP_GATE_ED25519_PUBLIC_KEY`: pinned Ed25519 public key used by the executor verifier.
+- `WARP_GATE_ISSUER`, `WARP_GATE_AUDIENCE`: exact issuer and executor audience.
+- `WARP_GATE_POLICY_VERSION`: policy version bound into the request and signed grant.
+- `COSMOS_RUNTIME_DATABASE_URL`: dedicated least-privilege Neon connection for application data and atomic replay consumption. In production this is required; the legacy `DATABASE_URL` fallback is development-only.
+- `AUTH_DATABASE_URL`: separate Better Auth database connection for authentication tables. Production authentication does not reuse the COSMOS runtime role.
+
+The executor sends `POST {request: WarpGateV12Request}` with JSON content type and a server-only bearer token. Redirects are rejected, the request times out after five seconds, and the response is limited to 16 KiB. The issuer must return the normalized `WarpGateGrantBindingV12` object, including the compact Ed25519 JWS in `signedGrant`. The executor independently verifies every claim and atomically consumes the grant and tenant-bound nonce before allowing the API operation.
+
+This is an explicit integration contract, not evidence that an issuer endpoint or credentials have been provisioned. Until the issuer implements this exact contract and its non-production signature/replay tests pass, protected API operations remain denied.
+
 ## Deployment requirements
 
 - WARP_GATE_ED25519_PUBLIC_KEY: PEM-encoded Ed25519 public key supplied through the deployment secret manager.
