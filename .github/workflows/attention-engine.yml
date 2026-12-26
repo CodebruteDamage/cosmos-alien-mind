@@ -1,0 +1,36 @@
+name: COSMOS Attention Engine Validation
+
+on:
+  push:
+    branches:
+      - feat/cosmos-attention-engine-v1
+  pull_request:
+    branches:
+      - integration/l4-flagship-candidate-v1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: attention-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  attention-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Attention and COSMOS tests
+        run: npm run test:cosmos
+      - name: Lint
+        run: npm run lint
