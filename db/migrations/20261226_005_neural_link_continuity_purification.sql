@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS cosmos_purification_scans (
   content_digest TEXT NOT NULL CHECK (content_digest ~ '^sha256:[a-fA-F0-9]{64}$'),
   disposition TEXT NOT NULL CHECK (disposition IN ('PASS', 'REVIEW_REQUIRED', 'QUARANTINE')),
   findings JSONB NOT NULL CHECK (jsonb_typeof(findings) = 'array'),
+  CHECK (disposition <> 'PASS' OR jsonb_array_length(findings) = 0),
   contract_version TEXT NOT NULL,
   scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (tenant_id, subject_id, scan_id)
