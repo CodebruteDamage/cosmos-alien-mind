@@ -48,7 +48,7 @@ export class NeonContinuityStore {
         ) VALUES (
           ${event.tenantId}, ${event.subjectId}, ${event.sessionId},
           ${event.sequence}, ${event.eventId}, ${event.eventType},
-          ${event.occurredAt}::timestamptz, ${event.correlationId},
+          NOW(), ${event.correlationId},
           ${JSON.stringify(event.evidenceRefs)}::jsonb, ${event.schemaVersion}
         )
         RETURNING event_id
@@ -99,7 +99,7 @@ export class NeonContinuityStore {
             ${JSON.stringify(checkpoint.pendingStepIds)}::jsonb,
             ${JSON.stringify(checkpoint.evidenceRefs)}::jsonb,
             ${JSON.stringify(checkpoint.sourceEventIds)}::jsonb,
-            ${checkpoint.createdAt}::timestamptz, ${checkpoint.schemaVersion}
+            NOW(), ${checkpoint.schemaVersion}
           FROM validated_sources
           WHERE found_count = ${checkpoint.sourceEventIds.length}
           RETURNING checkpoint_id
