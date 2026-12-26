@@ -8,7 +8,7 @@ type DatabaseStatus = "checking" | "connected" | "not_configured" | "unavailable
 
 const systems = [
   { code: "THINK", name: "Reasoning", state: "PENDING", tone: "pending", detail: "A live model-provider route is not connected to this application." },
-  { code: "KNOW", name: "Neural Link", state: "PARTIAL", tone: "partial", detail: "Memory contracts and persistence adapters exist; end-user route wiring remains pending." },
+  { code: "KNOW", name: "Neural Link", state: "PARTIAL", tone: "partial", detail: "Neural Link adapters exist, but no inspected database branch has RLS enabled; tenant-isolated persistence remains blocked." },
   { code: "ATTENTION", name: "Situational awareness", state: "INTEGRATED", tone: "integrated", detail: "Deterministic triage is integrated. Trusted live event ingestion is not connected." },
   { code: "ACT", name: "Execution runtime", state: "PARTIAL", tone: "partial", detail: "A bounded runtime slice exists; production host execution is not active." },
   { code: "GOVERN", name: "WARP GATE", state: "GUARDED", tone: "guarded", detail: "WARP GATE remains the authority. Trusted host integration is still pending." },
