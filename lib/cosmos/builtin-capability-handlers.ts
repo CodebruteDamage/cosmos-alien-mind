@@ -23,7 +23,7 @@ function nonEmpty(value: unknown): value is string {
  */
 export function createCosmosBuiltinCapabilityHandlers(
   principal: AuthenticatedPrincipal,
-  continuity: NeonContinuityStore,
+  continuity: Pick<NeonContinuityStore, "getLatestCheckpoint">,
 ): Record<string, CapabilityHandler> {
   const neuralLink = new NeonNeuralLinkStore();
   const purification = new NeonPurificationStore();
