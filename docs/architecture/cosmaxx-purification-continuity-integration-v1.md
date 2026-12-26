@@ -86,6 +86,7 @@ Before application use:
 
 - The adapters are not yet wired into end-user API routes or the full COSMOS task execution path.
 - Production WARP GATE issuer/identity binding, key management, approval service, durable audit and production runtime credentials remain unconfigured.
+- Production must use separate `AUTH_DATABASE_URL` and `COSMOS_RUNTIME_DATABASE_URL` credentials; the latter must map to a non-login role's scoped grants through a secret-managed login principal. The isolated branch has a NOLOGIN runtime role and catalog-verified grants, but no login credential.
 - Production database role/grants and production RLS context are not provisioned.
 - Canonical production Neon project mapping remains unconfirmed.
 - Local workstation regression has not been run in this increment.
