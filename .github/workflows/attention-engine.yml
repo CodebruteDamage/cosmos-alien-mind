@@ -32,6 +32,15 @@ jobs:
         run: npm run typecheck
       - name: Full COSMOS and contract test suite
         run: npm run test:all
+      - name: Run Attention Engine benchmark
+        run: npm run benchmark:attention -- --output=artifacts/attention-benchmark.json
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cosmos-attention-benchmark-${{ github.run_number }}
+          path: artifacts/attention-benchmark.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Lint
         run: npm run lint
       - name: Production build
