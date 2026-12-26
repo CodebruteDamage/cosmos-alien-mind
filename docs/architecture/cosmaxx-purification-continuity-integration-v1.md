@@ -72,6 +72,14 @@ Server-side adapters are implemented for Neural Link capture/retrieval, continui
 - Missing issuer URL/token, key, issuer/audience, policy version, or database configuration leaves the provider unavailable; the conversation API remains denied. No local allow path exists.
 - This is a transport contract and application wiring, not a claim that the WARP GATE issuer service is deployed or configured. The issuer must implement `POST {request: WarpGateV12Request}` and return the normalized signed v1.2 grant object before end-to-end authorization can pass.
 
+## Isolated runtime-role provisioning evidence
+
+- On Neon child branch `br-weathered-haze-b3smgq9f`, created group role `cosmos_runtime_app` with `NOLOGIN`, `NOSUPERUSER`, and `NOBYPASSRLS`.
+- Granted only `SELECT` and `INSERT` on conversations/messages and the five Neural Link, Continuity and PURIFICATION tables.
+- Granted `EXECUTE` on the tenant-role assertion and the SECURITY DEFINER replay-consumption function. The runtime role has no direct privileges on the replay-consumption table and no UPDATE/DELETE grants on append-only data.
+- Catalog inspection confirmed the role flags, table grants, function grants, pinned `pg_catalog` search path and SECURITY DEFINER property.
+- The role is deliberately NOLOGIN. No login credential or secret was issued, and no production environment variable was changed. A separate non-BYPASSRLS login principal must be provisioned through the deployment secret manager and granted membership in this role before runtime-driver integration testing.
+
 ## Governed workflow runtime integration
 
 - `runGovernedWorkflow` is the single host entrypoint over the existing sequential workflow executor; it does not create another orchestrator or task owner.
