@@ -52,6 +52,8 @@ export class NeonPurificationStore {
           FROM cosmos_purification_scans
           WHERE tenant_id = ${principal.tenantId}
             AND subject_id = ${principal.subject}
+            AND content_digest = ${input.contentDigest}
+          LIMIT 1
         `,
       ]);
       const knownDigests = (lookup[1] as unknown as Array<{ content_digest: string }>)
@@ -71,12 +73,13 @@ export class NeonPurificationStore {
             ${JSON.stringify(result.findings)}::jsonb,
             ${PURIFICATION_CONTRACT_VERSION}, NOW()
           )
-          RETURNING scan_id
+          RETURNING scan_id, disposition, findings
         `,
       ]);
-      const rows = persisted[1] as unknown as Array<{ scan_id: string }>;
+      const rows = persisted[1] as unknown as Array<{ scan_id: string; disposition: PurificationResult["disposition"]; findings: PurificationResult["findings"] }>;
       if (!rows[0]?.scan_id) throw new PurificationStoreError("PURIFICATION scan was not persisted.");
-      return { scanId: String(rows[0].scan_id), result };
+      const persistedResult: PurificationResult = { ...result, disposition: rows[0].disposition, findings: rows[0].findings };
+      return { scanId: String(rows[0].scan_id), result: persistedResult };
     } catch (error) {
       if (error instanceof PurificationStoreError) throw error;
       throw new PurificationStoreError("PURIFICATION scan persistence failed.");
