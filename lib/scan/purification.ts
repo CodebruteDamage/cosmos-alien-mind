@@ -72,7 +72,8 @@ export function purifyEvidence(
   if (sha256(input.contentDigest) && knownDigests.includes(input.contentDigest)) {
     add("DUPLICATE_DIGEST", "warning");
   }
-  if (typeof input.content === "string" && secretPatterns.some((pattern) => pattern.test(input.content))) {
+  const content = input.content;
+  if (typeof content === "string" && secretPatterns.some((pattern) => pattern.test(content))) {
     add("POSSIBLE_SECRET", "high");
   }
 
