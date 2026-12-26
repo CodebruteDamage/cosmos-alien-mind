@@ -41,7 +41,9 @@ export class NeonContinuityStore {
 
     try {
       const sql = getSql();
-      const rows = await sql`
+      const transaction = await sql.transaction([
+        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`
         INSERT INTO cosmos_session_continuity_events (
           tenant_id, subject_id, session_id, sequence, event_id, event_type,
           occurred_at, correlation_id, evidence_refs, schema_version
@@ -52,7 +54,9 @@ export class NeonContinuityStore {
           ${JSON.stringify(event.evidenceRefs)}::jsonb, ${event.schemaVersion}
         )
         RETURNING event_id
-      `;
+      `,
+      ]);
+      const rows = transaction[1] as unknown as Array<{ event_id: string }>;
       if (!rows[0]?.event_id) throw new ContinuityStoreError("Continuity event was not persisted.");
       return { eventId: String(rows[0].event_id) };
     } catch (error) {
@@ -73,7 +77,9 @@ export class NeonContinuityStore {
 
     try {
       const sql = getSql();
-      const rows = await sql`
+      const transaction = await sql.transaction([
+        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`
         WITH source_ids AS (
           SELECT jsonb_array_elements_text(${JSON.stringify(checkpoint.sourceEventIds)}::jsonb) AS event_id
         ),
@@ -105,7 +111,9 @@ export class NeonContinuityStore {
           RETURNING checkpoint_id
         )
         SELECT checkpoint_id FROM inserted
-      `;
+      `,
+      ]);
+      const rows = transaction[1] as unknown as Array<{ checkpoint_id: string }>;
       if (!rows[0]?.checkpoint_id) {
         throw new ContinuityStoreError("Checkpoint source events must exist in the same tenant, subject and session.");
       }
@@ -123,7 +131,9 @@ export class NeonContinuityStore {
     if (!sessionId.trim()) throw new ContinuityStoreError("sessionId is required.");
     try {
       const sql = getSql();
-      const rows = await sql`
+      const transaction = await sql.transaction([
+        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`
         SELECT checkpoint_id, tenant_id, subject_id, session_id, sequence, status,
           objective, completed_step_ids, pending_step_ids, evidence_refs,
           source_event_ids, created_at, schema_version
@@ -133,7 +143,9 @@ export class NeonContinuityStore {
           AND session_id = ${sessionId}
         ORDER BY sequence DESC
         LIMIT 1
-      `;
+      `,
+      ]);
+      const rows = transaction[1] as unknown as Array<Record<string, unknown>>;
       const row = rows[0] as Record<string, unknown> | undefined;
       if (!row) return null;
       const time = row.created_at instanceof Date
