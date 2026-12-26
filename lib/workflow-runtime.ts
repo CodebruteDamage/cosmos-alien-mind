@@ -138,6 +138,12 @@ export async function executeWorkflow(
       return { workflowId: workflow.id, status: "blocked", outputs, events, error };
     }
 
+    if (step.kind === "delete" || step.risk === "high" || step.risk === "critical") {
+      const error = "This runtime slice permits unattended execution only for non-destructive, low/moderate-risk steps approved by policy.";
+      emit("step.blocked", step.id, { reason: error, kind: step.kind, risk: step.risk });
+      return { workflowId: workflow.id, status: "blocked", outputs, events, error };
+    }
+
     let decision: PolicyDecision;
     try {
       decision = await options.authorize(step, workflow);
@@ -149,12 +155,6 @@ export async function executeWorkflow(
     if (!decision.allowed) {
       emit("step.blocked", step.id, { reason: decision.reason, capability: step.capability });
       return { workflowId: workflow.id, status: "blocked", outputs, events, error: decision.reason };
-    }
-
-    if (step.kind === "delete" || step.risk === "high" || step.risk === "critical") {
-      const error = "This runtime slice permits unattended execution only for non-destructive, low/moderate-risk steps approved by policy.";
-      emit("step.blocked", step.id, { reason: error, kind: step.kind, risk: step.risk });
-      return { workflowId: workflow.id, status: "blocked", outputs, events, error };
     }
 
     const handler = options.handlers[step.capability];
