@@ -20,6 +20,9 @@ const request: OptimizationRequest = {
   created_at: "2026-12-26T00:00:00.000Z",
 };
 
+const fixedNow = new Date("2026-12-26T00:05:00.000Z");
+const sourceOptions = { now: () => fixedNow };
+
 const event: TaskLifecycleAttentionEvent = {
   taskId: "task-sensitive-id",
   version: 7,
@@ -39,7 +42,7 @@ test("ATT-TASK-001 maps a consequential reapproval transition to an evidence-bac
       assert.equal(receivedRequest.request_id, request.request_id);
       return [event];
     },
-  });
+  }, sourceOptions);
 
   const signals = await source.loadSignals(request, new AbortController().signal);
 
@@ -81,7 +84,7 @@ test("ATT-TASK-004 rejects malformed lifecycle events", async () => {
     async listRecentTransitions() {
       return [{ ...event, version: 0 }] as TaskLifecycleAttentionEvent[];
     },
-  });
+  }, sourceOptions);
 
   await assert.rejects(
     source.loadSignals(request, new AbortController().signal),
@@ -107,11 +110,36 @@ test("ATT-TASK-005 respects cancellation before and after reading", async () => 
   await assert.rejects(delayed.loadSignals(request, during.signal), /aborted/);
 });
 
+test("ATT-TASK-007 rejects stale task lifecycle events", async () => {
+  const staleSource = new TaskLifecycleAttentionSource({
+    async listRecentTransitions() {
+      return [{ ...event, occurredAt: "2026-12-25T23:00:00.000Z" }];
+    },
+  }, { ...sourceOptions, maxEventAgeMs: 60_000 });
+
+  await assert.rejects(
+    staleSource.loadSignals(request, new AbortController().signal),
+    /stale transition event/,
+  );
+});
+
+test("ATT-TASK-008 rejects future-dated task lifecycle events beyond clock-skew tolerance", async () => {
+  const futureSource = new TaskLifecycleAttentionSource({
+    async listRecentTransitions() {
+      return [{ ...event, occurredAt: "2026-12-26T00:07:00.000Z" }];
+    },
+  }, { ...sourceOptions, maxFutureSkewMs: 30_000 });
+
+  await assert.rejects(
+    futureSource.loadSignals(request, new AbortController().signal),
+    /future-dated transition event/,
+  );
+});
+
 test("ATT-TASK-006 connects the read-only task source through authorized COSMAXX into GOVERN", async () => {
-  const fixedNow = new Date("2026-12-26T00:05:00.000Z");
   const source = new TaskLifecycleAttentionSource({
     async listRecentTransitions() { return [event]; },
-  });
+  }, sourceOptions);
   const optimizer = new AttentionCosmaxxOptimizer({
     source,
     now: () => fixedNow,
