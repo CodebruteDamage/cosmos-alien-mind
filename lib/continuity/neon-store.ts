@@ -42,7 +42,7 @@ export class NeonContinuityStore {
     try {
       const sql = getSql();
       const transaction = await sql.transaction([
-        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
         sql`
         INSERT INTO cosmos_session_continuity_events (
           tenant_id, subject_id, session_id, sequence, event_id, event_type,
@@ -78,7 +78,7 @@ export class NeonContinuityStore {
     try {
       const sql = getSql();
       const transaction = await sql.transaction([
-        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
         sql`
         WITH source_ids AS (
           SELECT jsonb_array_elements_text(${JSON.stringify(checkpoint.sourceEventIds)}::jsonb) AS event_id
@@ -132,7 +132,7 @@ export class NeonContinuityStore {
     try {
       const sql = getSql();
       const transaction = await sql.transaction([
-        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
         sql`
         SELECT checkpoint_id, tenant_id, subject_id, session_id, sequence, status,
           objective, completed_step_ids, pending_step_ids, evidence_refs,
