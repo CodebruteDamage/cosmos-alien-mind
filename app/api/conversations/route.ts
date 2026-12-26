@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { authenticateApiRequest } from "@/lib/cosmos/api-auth";
 import { authorizeProtectedOperation } from "@/lib/cosmos/authorization";
 import { getConversationWarpGateProvider } from "@/lib/cosmos/conversation-warp-gate-provider";
-import { getSql } from "@/lib/db";
+import { getSql, isRuntimeDatabaseConfigured } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
   const access = await authorize(request, "conversation.read");
   if (!access.ok) return access.response;
 
-  if (!process.env.DATABASE_URL) {
+  if (!isRuntimeDatabaseConfigured()) {
     return apiError("DATABASE_NOT_CONFIGURED", "Database is not configured.", 503);
   }
 
