@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { authenticateApiRequest } from "@/lib/cosmos/api-auth";
 import { authorizeProtectedOperation } from "@/lib/cosmos/authorization";
 import { getSql } from "@/lib/db";
@@ -137,26 +138,28 @@ export async function POST(request: NextRequest) {
   try {
     const sql = getSql();
     const title = parsed.data.title ?? parsed.data.message.slice(0, 72);
+    const conversationId = randomUUID();
     const transaction = await sql.transaction([
       sql`SELECT cosmos_assert_tenant_rls_role(), set_config('app.tenant_id', ${access.principal.tenantId}, true), set_config('app.subject_id', ${access.principal.subject}, true)`,
       sql`
-      WITH new_conversation AS (
-        INSERT INTO conversations (title, tenant_id, owner_subject)
-        VALUES (${title}, ${access.principal.tenantId}, ${access.principal.subject})
-        RETURNING id, title, created_at, updated_at
-      ),
-      new_message AS (
+        INSERT INTO conversations (id, title, tenant_id, owner_subject)
+        VALUES (${conversationId}, ${title}, ${access.principal.tenantId}, ${access.principal.subject})
+        RETURNING id
+      `,
+      sql`
         INSERT INTO messages (conversation_id, role, content)
-        SELECT id, 'user', ${parsed.data.message}
-        FROM new_conversation
+        VALUES (${conversationId}, 'user', ${parsed.data.message})
         RETURNING conversation_id
-      )
-      SELECT c.id, c.title, c.created_at, c.updated_at
-      FROM new_conversation c
-      JOIN new_message m ON m.conversation_id = c.id
-    `,
+      `,
+      sql`
+        SELECT id, title, created_at, updated_at
+        FROM conversations
+        WHERE id = ${conversationId}
+          AND tenant_id = ${access.principal.tenantId}
+          AND owner_subject = ${access.principal.subject}
+      `,
     ]);
-    const rows = transaction[1] as unknown as Array<Record<string, unknown>>;
+    const rows = transaction[3] as unknown as Array<Record<string, unknown>>;
     return NextResponse.json({ conversation: rows[0], stored: true }, { status: 201 });
   } catch {
     return apiError("CONVERSATION_WRITE_FAILED", "Could not save the conversation.", 503);
