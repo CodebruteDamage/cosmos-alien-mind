@@ -139,7 +139,7 @@ export class NeonContinuityStore {
       const time = row.created_at instanceof Date
         ? row.created_at.toISOString()
         : new Date(String(row.created_at)).toISOString();
-      return {
+      const checkpoint: ContinuityCheckpointV1 = {
         checkpointId: String(row.checkpoint_id),
         tenantId: String(row.tenant_id),
         subjectId: String(row.subject_id),
@@ -154,6 +154,9 @@ export class NeonContinuityStore {
         createdAt: time,
         schemaVersion: 1,
       };
+      const validation = validateContinuityCheckpoint(checkpoint);
+      if (!validation.ok) throw new ContinuityStoreError("Stored checkpoint failed contract validation.");
+      return checkpoint;
     } catch (error) {
       if (error instanceof ContinuityStoreError) throw error;
       throw new ContinuityStoreError("Continuity checkpoint retrieval failed.");
