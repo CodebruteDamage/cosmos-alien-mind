@@ -45,6 +45,7 @@ Migration `20261226_005_neural_link_continuity_purification.sql` creates:
 - Append-only PURIFICATION scan evidence.
 
 The migration includes:
+- Tenant/subject RLS for the existing conversation/message store as well as the five new evidence tables.
 - Text storage for contract-defined record/event/checkpoint identifiers and memory content.
 - Version-chain enforcement: version 1 is the initial record; each later version must directly supersede the prior version of the same logical key.
 - Immutable-row triggers and contiguous continuity sequence triggers.
@@ -58,8 +59,8 @@ Server-side adapters are implemented for Neural Link capture/retrieval, continui
 - GitHub Actions validation run `51903730034` passed on head `14293dddff0bb7c925458913eecc62e855d6ad8a`: typecheck, COSMOS tests, COSMAXX tests, contract tests, lint and production build.
 - Vercel preview for that head reached READY: `https://cosmos-office-preview-q3ah0nnnl-franzabid01-7525.vercel.app`.
 - Migration applied to isolated Neon child branch `br-weathered-haze-b3smgq9f` in project `rough-rain-21444203`, parent `br-little-water-b3c9yc6o`.
-- Database probes verified identifier/content types, append-only rejection, contiguous event/checkpoint sequences, valid memory version chaining, supersession lifecycle events, checkpoint-to-event binding and rollback of all probe rows.
-- RLS probes using a non-BYPASSRLS test role verified same-scope reads, denial of cross-tenant reads/writes, denial of unscoped reads and rejection of BYPASSRLS database roles.
+- Database probes verified identifier/content types, append-only rejection, contiguous event/checkpoint sequences, valid memory version chaining, supersession lifecycle events, checkpoint-to-event binding, conversation/message tenant isolation, and rollback of all probe rows.
+- RLS probes using a non-BYPASSRLS test role verified same-scope reads, denial of cross-tenant reads/writes, denial of unscoped reads for conversations/messages and new evidence tables, and rejection of BYPASSRLS database roles.
 - Historical test branch `br-bitter-smoke-b3gx2jje` is retained for the first append-only migration iteration.
 
 ## Activation gates
