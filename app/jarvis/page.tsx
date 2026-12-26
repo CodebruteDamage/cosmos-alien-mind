@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./jarvis.module.css";
+import JarvisScene from "./scene";
 
 type DatabaseStatus = "checking" | "connected" | "not_configured" | "unavailable";
 
@@ -14,7 +15,7 @@ const systems = [
   { code: "GOVERN", name: "WARP GATE", state: "GUARDED", tone: "guarded", detail: "WARP GATE remains the authority. Trusted host integration is still pending." },
   { code: "EVOLVE", name: "Evaluation", state: "PARTIAL", tone: "partial", detail: "CI tests and an attention benchmark run; full L4 qualification is incomplete." },
   { code: "VOICE", name: "Voice and multimodal", state: "PENDING", tone: "pending", detail: "No verified voice or multimodal application integration." },
-  { code: "SPATIAL", name: "COSMOS Office", state: "PREVIEW", tone: "preview", detail: "The separate Office branch is a local preview, not a live 3D control plane." },
+  { code: "SPATIAL", name: "COSMOS Office", state: "PREVIEW", tone: "preview", detail: "The 3D spatial scene is an interactive visual preview, not a live agent control plane." },
 ] as const;
 
 export default function JarvisCommandCenter() {
@@ -68,6 +69,8 @@ export default function JarvisCommandCenter() {
         <article><small>LIVE EVENT FEED</small><strong>Disconnected</strong><span>No trusted signal source</span></article>
         <article><small>EXECUTION</small><strong>Gated</strong><span>No production activation</span></article>
       </section>
+
+      <JarvisScene />
 
       <section className={styles.contentGrid}>
         <div className={styles.mainColumn}>
