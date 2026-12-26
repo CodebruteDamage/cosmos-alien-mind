@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   createWarpGateV12WorkflowAuthorizer,
 } from "@/lib/canonical-workflow-authorizer-v12";
@@ -8,6 +8,11 @@ import { createWarpGateV12HttpPort } from "./conversation-warp-gate-provider";
 import { digestParameters } from "@/lib/canonical-workflow-authorizer";
 import type { AuthenticatedPrincipal } from "./identity";
 import type { WorkflowDefinition, WorkflowStep, PolicyDecision } from "@/lib/workflow-runtime";
+
+export function workflowIdempotencyKey(tenantId: string, subjectId: string, workflowId: string, workflowVersion: number, stepId: string): string {
+  const value = [tenantId, subjectId, workflowId, workflowVersion, stepId].join(":");
+  return `wf:${createHash("sha256").update(value, "utf8").digest("hex")}`;
+}
 
 type TrustedWorkflowConfig = {
   authorizeUrl: string;
@@ -108,7 +113,7 @@ export function createTrustedWorkflowAuthorizer(
           workflowId: workflow.id,
           stepId: step.id,
           correlationId,
-          idempotencyKey: `${workflow.id}:${step.id}`,
+          idempotencyKey: workflowIdempotencyKey(principal.tenantId, principal.subject, workflow.id, workflow.version, step.id),
           capability: step.capability,
           action: step.kind,
           scope: [`tenant:${principal.tenantId}`, `subject:${principal.subject}`, `capability:${step.capability}`, ...capabilityScope(step).values],
@@ -131,7 +136,7 @@ export function createTrustedWorkflowAuthorizer(
         requestNonce: randomUUID(),
         traceId: randomUUID(),
         deadline: new Date(now + 30_000).toISOString(),
-        actionId: `${workflow.id}:${step.id}`,
+        actionId: step.id,
         excludedScope: [],
         issuer: config.issuer,
         audience: config.audience,
