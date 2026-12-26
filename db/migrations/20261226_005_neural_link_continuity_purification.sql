@@ -8,7 +8,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS cosmos_neural_memory_records (
   tenant_id TEXT NOT NULL,
   subject_id TEXT NOT NULL,
-  record_id UUID NOT NULL,
+  record_id TEXT NOT NULL,
   logical_record_key TEXT NOT NULL,
   schema_version INTEGER NOT NULL CHECK (schema_version = 1),
   objective_id TEXT,
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS cosmos_neural_memory_records (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by TEXT NOT NULL,
   record_version INTEGER NOT NULL CHECK (record_version > 0),
-  supersedes_record_id UUID,
+  supersedes_record_id TEXT,
   sensitivity_label TEXT NOT NULL CHECK (sensitivity_label IN (
     'public', 'internal', 'confidential', 'restricted'
   )),
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS cosmos_neural_memory_events (
   tenant_id TEXT NOT NULL,
   subject_id TEXT NOT NULL,
   event_id UUID NOT NULL DEFAULT gen_random_uuid(),
-  record_id UUID NOT NULL,
+  record_id TEXT NOT NULL,
   event_type TEXT NOT NULL CHECK (event_type IN (
     'captured', 'reviewed', 'approved', 'rejected', 'superseded',
     'withdrawn', 'expired', 'deletion_requested'
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS cosmos_session_continuity_events (
   subject_id TEXT NOT NULL,
   session_id TEXT NOT NULL,
   sequence BIGINT NOT NULL CHECK (sequence > 0),
-  event_id UUID NOT NULL DEFAULT gen_random_uuid(),
+  event_id TEXT NOT NULL DEFAULT gen_random_uuid()::text,
   event_type TEXT NOT NULL CHECK (event_type IN (
     'SESSION_STARTED', 'CHECKPOINTED', 'PAUSED', 'RESUMED',
     'RECOVERY_STARTED', 'COMPLETED', 'CANCELLED'
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS cosmos_session_checkpoints (
   subject_id TEXT NOT NULL,
   session_id TEXT NOT NULL,
   sequence BIGINT NOT NULL CHECK (sequence > 0),
-  checkpoint_id UUID NOT NULL DEFAULT gen_random_uuid(),
+  checkpoint_id TEXT NOT NULL DEFAULT gen_random_uuid()::text,
   status TEXT NOT NULL CHECK (status IN (
     'ACTIVE', 'PAUSED', 'WAITING', 'RECOVERING', 'COMPLETED', 'CANCELLED'
   )),
