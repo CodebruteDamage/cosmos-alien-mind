@@ -75,7 +75,8 @@ test("implementation GREEN is scope-bound and independent of validation", () => 
     evidenceRefs: ["commit:abc123", "artifact:report-1"],
   });
   assert.equal(result.status, "GREEN");
-  assert.equal(result.certificate?.status, "IMPLEMENTATION_GREEN");
+  if (result.status !== "GREEN") throw new Error("Expected implementation GREEN.");
+  assert.equal(result.certificate.status, "IMPLEMENTATION_GREEN");
   const progression = evaluateProgression("GREEN", {
     validation: "PENDING",
     authorization: "NOT_REQUESTED",
