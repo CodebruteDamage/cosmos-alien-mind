@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getSql } from "@/lib/db";
 import type { AuthenticatedPrincipal } from "@/lib/cosmos/identity";
 import {
@@ -98,6 +99,10 @@ export class NeonNeuralLinkStore {
       errors.push("Memory record scope does not match the authenticated principal.");
     }
     if (record.createdBy !== principal.subject) errors.push("createdBy must match the authenticated subject.");
+    if (record.content.length > 1_000_000 ||
+        `sha256:${createHash("sha256").update(record.content).digest("hex")}` !== record.provenance.contentDigest) {
+      errors.push("Memory content must be the exact content verified by its matching PURIFICATION digest.");
+    }
     if (record.trustState !== "unverified") errors.push("Newly captured memory must start unverified.");
     if (!nonEmpty(metadata.reason) || !nonEmpty(metadata.correlationId) || !nonEmpty(metadata.policyVersion) ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(metadata.purificationScanId) ||
