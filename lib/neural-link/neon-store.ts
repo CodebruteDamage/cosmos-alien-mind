@@ -121,7 +121,7 @@ export class NeonNeuralLinkStore {
             ${record.memoryClass}, ${record.content}, ${JSON.stringify(record.provenance)}::jsonb,
             'unverified', ${record.confidence ? JSON.stringify(record.confidence) : null}::jsonb,
             ${record.observedAt}::timestamptz, ${record.expiresAt ?? null}::timestamptz,
-            ${record.retentionClass}, ${record.createdAt}::timestamptz,
+            ${record.retentionClass}, NOW(),
             ${principal.subject}, ${record.recordVersion}, ${record.supersedesRecordId ?? null},
             ${record.sensitivityLabel}
           )
