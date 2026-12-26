@@ -4,6 +4,8 @@ import {
   TaskLifecycleAttentionSource,
   type TaskLifecycleAttentionEvent,
 } from "../../lib/cosmos/task-lifecycle-attention-source";
+import { AttentionCosmaxxOptimizer } from "../../lib/cosmos/attention-cosmaxx-optimizer";
+import { CosmaxxRuntimeAdapter } from "../../lib/cosmaxx";
 import type { OptimizationRequest } from "../../lib/cosmaxx/contracts";
 
 const request: OptimizationRequest = {
@@ -97,10 +99,34 @@ test("ATT-TASK-005 respects cancellation before and after reading", async () => 
 
   const during = new AbortController();
   const delayed = new TaskLifecycleAttentionSource({
-    async listRecentTransitions(_request, signal) {
+    async listRecentTransitions() {
       during.abort();
       return [event];
     },
   });
   await assert.rejects(delayed.loadSignals(request, during.signal), /aborted/);
+});
+
+test("ATT-TASK-006 connects the read-only task source through authorized COSMAXX into GOVERN", async () => {
+  const fixedNow = new Date("2026-12-26T00:05:00.000Z");
+  const source = new TaskLifecycleAttentionSource({
+    async listRecentTransitions() { return [event]; },
+  });
+  const optimizer = new AttentionCosmaxxOptimizer({
+    source,
+    now: () => fixedNow,
+  });
+  const runtime = new CosmaxxRuntimeAdapter({
+    authorization: { async authorize() { return { allowed: true }; } },
+    optimizer,
+    now: () => fixedNow,
+  });
+
+  const result = await runtime.evaluate(request);
+
+  assert.equal(result.status, "completed");
+  assert.equal(result.recommendations.length, 1);
+  assert.equal(result.recommendations[0].domain_id, "GOVERN");
+  assert.equal(result.recommendations[0].origin?.route, "ESCALATE");
+  assert.equal(result.recommendations[0].requires_approval, true);
 });
