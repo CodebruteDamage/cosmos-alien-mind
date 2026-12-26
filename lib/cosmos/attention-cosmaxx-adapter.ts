@@ -106,6 +106,11 @@ export function buildAttentionRecommendations(
       confidence: item.confidence,
       impact,
       requires_approval: true,
+      origin: {
+        engine: "COSMOS ATTENTION ENGINE",
+        route: item.route as "FOCUS" | "MONITOR" | "ESCALATE",
+        signal_id: item.id,
+      },
     });
   }
 
