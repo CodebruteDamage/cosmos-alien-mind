@@ -164,7 +164,7 @@ CREATE TRIGGER cosmos_purification_scans_immutable
 -- Enforce contiguous per-session sequences at the database boundary.
 -- Advisory transaction locks serialize concurrent writers for each tenant/subject/session.
 CREATE OR REPLACE FUNCTION cosmos_enforce_continuity_sequence()
-RETURNS TRIGGER LANGUAGE plpgsql AS $
+RETURNS TRIGGER LANGUAGE plpgsql AS $cosmos$
 DECLARE
   last_sequence BIGINT;
 BEGIN
@@ -185,7 +185,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$cosmos$;
 
 DROP TRIGGER IF EXISTS cosmos_session_continuity_events_sequence_guard ON cosmos_session_continuity_events;
 CREATE TRIGGER cosmos_session_continuity_events_sequence_guard
