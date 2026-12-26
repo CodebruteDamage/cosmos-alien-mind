@@ -168,7 +168,7 @@ No schema migration is included in this phase. Do not persist raw cookies, autho
 |---|---|---|
 | P0 — upstream/host audit | Repository and upstream audit with risk register | GREEN — completed |
 | P1 — architecture/interfaces | Approved architecture, contracts, security invariants, test plan | AMBER — specification drafted; review/validation pending |
-| P2 — adapter implementation | Typed adapter, pinned runtime, contract tests | BLOCKED pending P1 GREEN |
+| P2 — adapter implementation | Typed policy contract, fail-closed runtime boundary, passing contract tests, pinned runtime | AMBER — foundation code drafted; runtime and CI verification pending |
 | P3 — isolated runtime | Container/VM, egress controls, lifecycle tests | BLOCKED pending P2 GREEN |
 | P4 — WARP GATE integration | Authorization enforcement and audit receipts | BLOCKED pending P3 GREEN |
 | P5 — controlled read-only pilot | Evidence-backed successful test runs | BLOCKED pending P4 GREEN |
