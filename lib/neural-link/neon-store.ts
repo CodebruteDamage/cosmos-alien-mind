@@ -114,7 +114,7 @@ export class NeonNeuralLinkStore {
     if (!Array.isArray(suppliedEvidenceRefs) || !suppliedEvidenceRefs.every(nonEmpty)) {
       errors.push("evidenceRefs must contain only non-empty strings.");
     }
-    const evidenceRefs = Array.from(new Set([metadata.purificationScanId, ...suppliedEvidenceRefs]));
+    const evidenceRefs = Array.from(new Set([metadata.purificationScanId, ...(Array.isArray(suppliedEvidenceRefs) ? suppliedEvidenceRefs : [])]));
     if (errors.length) return { ok: false, errors };
 
     try {
