@@ -243,6 +243,23 @@ CREATE TRIGGER cosmos_session_checkpoints_sequence_guard
   FOR EACH ROW EXECUTE FUNCTION cosmos_enforce_continuity_sequence();
 
 
+-- Refuse application access through superuser or BYPASSRLS database roles.
+CREATE OR REPLACE FUNCTION cosmos_assert_tenant_rls_role()
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY INVOKER AS $cosmos$
+DECLARE
+  can_bypass_rls BOOLEAN;
+BEGIN
+  SELECT (rolsuper OR rolbypassrls)
+    INTO can_bypass_rls
+    FROM pg_roles
+    WHERE rolname = current_user;
+  IF can_bypass_rls IS DISTINCT FROM FALSE THEN
+    RAISE EXCEPTION 'COSMOS tenant isolation requires a non-superuser role without BYPASSRLS';
+  END IF;
+  RETURN TRUE;
+END;
+$cosmos$;
+
 -- Fail-closed row-level tenant and subject isolation.
 -- Trusted server adapters must set both GUCs transaction-locally from the verified session.
 ALTER TABLE cosmos_neural_memory_records ENABLE ROW LEVEL SECURITY;
