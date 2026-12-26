@@ -80,7 +80,7 @@ export function createTrustedWorkflowAuthorizer(
           workflowId: workflow.id,
           stepId: step.id,
           correlationId,
-          idempotencyKey: randomUUID(),
+          idempotencyKey: `${workflow.id}:${step.id}`,
           capability: step.capability,
           action: step.kind,
           scope: [`tenant:${principal.tenantId}`, `subject:${principal.subject}`, `capability:${step.capability}`],
