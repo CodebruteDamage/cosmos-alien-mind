@@ -41,7 +41,7 @@ The score is a routing heuristic, not a probability of truth. Upstream systems m
 6. Score >=65 -> FOCUS.
 7. Otherwise -> MONITOR.
 
-Duplicate signals sharing a deduplication key retain the strongest item; other copies are marked SUPPRESS with a pointer to the winner. Focus-switch hysteresis retains the prior focus unless a challenger exceeds it by the configured margin.
+Duplicate signals sharing a deduplication key retain one representative. Route precedence is ESCALATE, FOCUS, MONITOR, then SUPPRESS; score and observation time break ties within a route. This prevents a high-scoring duplicate from hiding a governance escalation. Other copies are marked SUPPRESS with a pointer to the winner. Focus-switch hysteresis retains the prior focus unless a challenger exceeds it by the configured margin.
 
 ## Integration boundaries
 
@@ -69,6 +69,7 @@ Acceptance cases:
 - ATT-008 governance non-authority invariant
 - ATT-009 bounded batch/resource behavior
 - ATT-010 unavailable-provider recovery routing
+- ATT-011 escalation preservation during duplicate suppression
 
 ## Limitations and release gates
 
