@@ -161,6 +161,51 @@ CREATE TRIGGER cosmos_purification_scans_immutable
   FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
 
 
+-- Enforce version-chain integrity for immutable Neural Link records.
+CREATE OR REPLACE FUNCTION cosmos_validate_neural_memory_version()
+RETURNS TRIGGER LANGUAGE plpgsql AS $cosmos$
+DECLARE
+  previous_key TEXT;
+  previous_version INTEGER;
+BEGIN
+  IF NEW.record_version = 1 THEN
+    IF NEW.supersedes_record_id IS NOT NULL THEN
+      RAISE EXCEPTION 'Initial Neural Link memory version cannot supersede another record';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM cosmos_neural_memory_records
+      WHERE tenant_id = NEW.tenant_id
+        AND subject_id = NEW.subject_id
+        AND logical_record_key = NEW.logical_record_key
+    ) THEN
+      RAISE EXCEPTION 'Neural Link logical record already exists; append the next version';
+    END IF;
+  ELSE
+    IF NEW.supersedes_record_id IS NULL THEN
+      RAISE EXCEPTION 'Subsequent Neural Link versions must reference the record they supersede';
+    END IF;
+    SELECT logical_record_key, record_version
+      INTO previous_key, previous_version
+      FROM cosmos_neural_memory_records
+      WHERE tenant_id = NEW.tenant_id
+        AND subject_id = NEW.subject_id
+        AND record_id = NEW.supersedes_record_id
+      FOR SHARE;
+    IF NOT FOUND
+       OR previous_key IS DISTINCT FROM NEW.logical_record_key
+       OR previous_version <> NEW.record_version - 1 THEN
+      RAISE EXCEPTION 'Neural Link version must directly supersede the prior version of the same logical record';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$cosmos$;
+
+DROP TRIGGER IF EXISTS cosmos_neural_memory_version_guard ON cosmos_neural_memory_records;
+CREATE TRIGGER cosmos_neural_memory_version_guard
+  BEFORE INSERT ON cosmos_neural_memory_records
+  FOR EACH ROW EXECUTE FUNCTION cosmos_validate_neural_memory_version();
+
 -- Enforce contiguous per-session sequences at the database boundary.
 -- Advisory transaction locks serialize concurrent writers for each tenant/subject/session.
 CREATE OR REPLACE FUNCTION cosmos_enforce_continuity_sequence()
