@@ -42,8 +42,10 @@ jobs:
           path: artifacts/attention-benchmark.json
           if-no-files-found: error
           retention-days: 30
-      - name: Phase 3 — COSMAXX recommendation bridge
-        run: npx tsx --test test/cosmos/attention-cosmaxx-adapter.test.ts
+      - name: Phase 3 — COSMAXX recommendation and cycle composition
+        run: |
+          npx tsx --test test/cosmos/attention-cosmaxx-adapter.test.ts
+          npx tsx --test test/cosmos/attention-runtime.test.ts
       - name: Phase 4 — WARP GATE authorization contracts
         run: npm run test:contracts
       - name: Phase 5 — canonical evidence contract validation
