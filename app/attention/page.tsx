@@ -1,16 +1,16 @@
-"use client";
 import {
   ATTENTION_ENGINE_VERSION,
   ATTENTION_ROUTES,
+  ATTENTION_THRESHOLDS,
   ATTENTION_WEIGHTS,
 } from "@/lib/cosmos/attention-engine";
 import styles from "./attention.module.css";
 
 const routeDetails = {
-  FOCUS: { title: "Focus", description: "Prioritized signal selected for active attention.", rule: "Score ≥65; source must not be degraded or unavailable." },
+  FOCUS: { title: "Focus", description: "Prioritized signal selected for active attention.", rule: "Score ≥" + ATTENTION_THRESHOLDS.focus + "; source must not be degraded or unavailable." },
   MONITOR: { title: "Monitor", description: "Retain context and reassess when new evidence arrives.", rule: "Default route, including unavailable or degraded sources." },
-  SUPPRESS: { title: "Suppress", description: "Low-priority or duplicate signal; preserve its reason and reference.", rule: "Score <25 with low urgency, impact and risk; duplicates are separately marked." },
-  ESCALATE: { title: "Escalate", description: "High-risk signal requiring governance review.", rule: "Critical risk, or high risk with urgency ≥60." },
+  SUPPRESS: { title: "Suppress", description: "Low-priority or duplicate signal; preserve its reason and reference.", rule: "Score <" + ATTENTION_THRESHOLDS.suppress + " with urgency <" + ATTENTION_THRESHOLDS.suppressUrgencyMax + ", impact <" + ATTENTION_THRESHOLDS.suppressImpactMax + " and low risk; duplicates are separately marked." },
+  ESCALATE: { title: "Escalate", description: "High-risk signal requiring governance review.", rule: "Critical risk, or high risk with urgency ≥" + ATTENTION_THRESHOLDS.escalateUrgencyMin + "." },
 } as const;
 
 const integrationStatus = [
