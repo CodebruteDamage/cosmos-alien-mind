@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS cosmos_neural_memory_records (
   memory_class TEXT NOT NULL CHECK (memory_class IN (
     'APPROVED_KNOWLEDGE', 'TASK_CONTEXT', 'EXTERNAL_EVIDENCE', 'UNTRUSTED_INPUT'
   )),
-  content JSONB NOT NULL,
+  content TEXT NOT NULL,
   provenance JSONB NOT NULL CHECK (jsonb_typeof(provenance) = 'object'),
   trust_state TEXT NOT NULL CHECK (trust_state IN (
     'unverified', 'reviewed', 'approved', 'superseded', 'rejected'
@@ -159,6 +159,43 @@ DROP TRIGGER IF EXISTS cosmos_purification_scans_immutable ON cosmos_purificatio
 CREATE TRIGGER cosmos_purification_scans_immutable
   BEFORE UPDATE OR DELETE ON cosmos_purification_scans
   FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
+
+
+-- Enforce contiguous per-session sequences at the database boundary.
+-- Advisory transaction locks serialize concurrent writers for each tenant/subject/session.
+CREATE OR REPLACE FUNCTION cosmos_enforce_continuity_sequence()
+RETURNS TRIGGER LANGUAGE plpgsql AS $
+DECLARE
+  last_sequence BIGINT;
+BEGIN
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(NEW.tenant_id || ':' || NEW.subject_id || ':' || NEW.session_id || ':' || TG_TABLE_NAME, 0)
+  );
+
+  EXECUTE format(
+    'SELECT COALESCE(MAX(sequence), 0) FROM public.%I WHERE tenant_id = $1 AND subject_id = $2 AND session_id = $3',
+    TG_TABLE_NAME
+  )
+  INTO last_sequence
+  USING NEW.tenant_id, NEW.subject_id, NEW.session_id;
+
+  IF NEW.sequence <> last_sequence + 1 THEN
+    RAISE EXCEPTION 'COSMOS continuity sequence must be contiguous; expected %, received %',
+      last_sequence + 1, NEW.sequence;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS cosmos_session_continuity_events_sequence_guard ON cosmos_session_continuity_events;
+CREATE TRIGGER cosmos_session_continuity_events_sequence_guard
+  BEFORE INSERT ON cosmos_session_continuity_events
+  FOR EACH ROW EXECUTE FUNCTION cosmos_enforce_continuity_sequence();
+
+DROP TRIGGER IF EXISTS cosmos_session_checkpoints_sequence_guard ON cosmos_session_checkpoints;
+CREATE TRIGGER cosmos_session_checkpoints_sequence_guard
+  BEFORE INSERT ON cosmos_session_checkpoints
+  FOR EACH ROW EXECUTE FUNCTION cosmos_enforce_continuity_sequence();
 
 COMMIT;
 
