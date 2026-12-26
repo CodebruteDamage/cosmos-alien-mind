@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   createConversationWarpGateProvider,
   createWarpGateV12HttpPort,
+  getConversationWarpGateProvider,
 } from "../../lib/cosmos/conversation-warp-gate-provider";
 import type { WarpGateV12Port } from "../../lib/canonical-warp-gate-v12-adapter";
 import type { AuthenticatedPrincipal } from "../../lib/cosmos/identity";
@@ -83,4 +84,17 @@ test("HTTP issuer adapter sends only server-configured bearer credentials and re
   assert.equal(headers.get("authorization"), "Bearer server-only-token-with-sufficient-length-123");
   assert.equal(captured?.redirect, "error");
   assert.equal(captured?.cache, "no-store");
+});
+
+test("runtime provider remains absent when trusted issuer configuration is incomplete", () => {
+  const env = {
+    NODE_ENV: "production",
+    WARP_GATE_AUTHORIZE_URL: "https://warp.example.test/v1/authorize",
+    WARP_GATE_ISSUER: "https://warp.example.test",
+    WARP_GATE_AUDIENCE: "cosmos-executor",
+    WARP_GATE_POLICY_VERSION: "policy-v1",
+    WARP_GATE_ED25519_PUBLIC_KEY: "not-configured",
+    DATABASE_URL: "postgresql://unavailable",
+  } as NodeJS.ProcessEnv;
+  assert.equal(getConversationWarpGateProvider(env), undefined);
 });
