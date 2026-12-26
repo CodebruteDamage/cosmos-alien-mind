@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ATTENTION_ENGINE_VERSION,
   ATTENTION_ROUTES,
@@ -27,7 +28,7 @@ export default function AttentionPage() {
   return (
     <main className={styles.shell}>
       <header className={styles.header}>
-        <a className={styles.brand} href="/">✦ COSMOS <span>/ CONTROL CORE</span></a>
+        <Link className={styles.brand} href="/">✦ COSMOS <span>/ CONTROL CORE</span></Link>
         <div className={styles.version}>ATTENTION ENGINE v{ATTENTION_ENGINE_VERSION}</div>
       </header>
       <section className={styles.hero}>
