@@ -119,11 +119,25 @@ CREATE TABLE IF NOT EXISTS cosmos_purification_scans (
   content_digest TEXT NOT NULL CHECK (content_digest ~ '^sha256:[a-fA-F0-9]{64}$'),
   disposition TEXT NOT NULL CHECK (disposition IN ('PASS', 'REVIEW_REQUIRED', 'QUARANTINE')),
   findings JSONB NOT NULL CHECK (jsonb_typeof(findings) = 'array'),
-  CHECK (disposition <> 'PASS' OR jsonb_array_length(findings) = 0),
+  CONSTRAINT cosmos_purification_pass_no_findings CHECK (disposition <> 'PASS' OR jsonb_array_length(findings) = 0),
   contract_version TEXT NOT NULL,
   scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (tenant_id, subject_id, scan_id)
 );
+
+DO $cosmos$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'cosmos_purification_pass_no_findings'
+      AND conrelid = 'public.cosmos_purification_scans'::regclass
+  ) THEN
+    ALTER TABLE cosmos_purification_scans
+      ADD CONSTRAINT cosmos_purification_pass_no_findings
+      CHECK (disposition <> 'PASS' OR jsonb_array_length(findings) = 0);
+  END IF;
+END;
+$cosmos$;
 
 CREATE INDEX IF NOT EXISTS cosmos_purification_item_history_idx
   ON cosmos_purification_scans (tenant_id, subject_id, item_id, scanned_at DESC);
