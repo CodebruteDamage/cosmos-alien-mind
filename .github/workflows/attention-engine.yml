@@ -34,3 +34,5 @@ jobs:
         run: npm run test:cosmos
       - name: Lint
         run: npm run lint
+      - name: Production build
+        run: npm run build
