@@ -63,6 +63,15 @@ Server-side adapters are implemented for Neural Link capture/retrieval, continui
 - RLS probes using a non-BYPASSRLS test role verified same-scope reads, denial of cross-tenant reads/writes, denial of unscoped reads for conversations/messages and new evidence tables, and rejection of BYPASSRLS database roles.
 - Historical test branch `br-bitter-smoke-b3gx2jje` is retained for the first append-only migration iteration.
 
+## Runtime integration increment
+
+- The conversation API now resolves a server-side WARP GATE v1.2 provider before protected reads or creates.
+- The provider builds the canonical execution envelope from the verified Better Auth principal, creates fresh request/nonce/idempotency identifiers, binds tenant/subject/resource/action scope and a short deadline, and sends the request only to the configured trusted issuer.
+- The HTTP issuer adapter uses a server-only bearer token, HTTPS outside localhost development, no redirects, a five-second timeout and a 16 KiB response limit.
+- The executor reuses the existing Ed25519 verifier and atomic Neon replay-consumption store. A grant must match the complete v1.2 request and be consumed once before the API is allowed.
+- Missing issuer URL/token, key, issuer/audience, policy version, or database configuration leaves the provider unavailable; the conversation API remains denied. No local allow path exists.
+- This is a transport contract and application wiring, not a claim that the WARP GATE issuer service is deployed or configured. The issuer must implement `POST {request: WarpGateV12Request}` and return the normalized signed v1.2 grant object before end-to-end authorization can pass.
+
 ## Activation gates
 
 Before application use:
