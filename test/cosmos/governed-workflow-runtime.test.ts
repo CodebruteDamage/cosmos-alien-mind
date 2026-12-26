@@ -67,7 +67,7 @@ test("unsupported high-risk steps are blocked before WARP GATE grant consumption
     principal,
     env: { NODE_ENV: "production" } as NodeJS.ProcessEnv,
     continuityStore,
-    handlers:
+    handlers: {
       "read.profile": async () => {
         handlerCalled = true;
         return { output: {}, verified: true };
