@@ -4,7 +4,7 @@ import { performance } from "node:perf_hooks";
 import { evaluateAttention, type AttentionSignal } from "../lib/cosmos/attention-engine";
 
 const BATCH_SIZES = [1, 50, 100, 200, 500] as const;
-const SAMPLE_COUNT = 7;
+const SAMPLE_COUNT = 31;
 const WARMUP_ITERATIONS = 100;
 
 type BenchmarkResult = {
@@ -18,8 +18,11 @@ type BenchmarkResult = {
 
 function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0;
-  const index = Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1);
-  return Number(sorted[index].toFixed(4));
+  const position = (sorted.length - 1) * p;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  const interpolated = sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+  return Number(interpolated.toFixed(4));
 }
 
 function createSignals(count: number): AttentionSignal[] {
