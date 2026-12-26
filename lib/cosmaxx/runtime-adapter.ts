@@ -58,6 +58,37 @@ function validateRequest(value: unknown): string[] {
   }
   return errors;
 }
+function validateAttentionOrigin(value: unknown): value is {
+  engine: "COSMOS ATTENTION ENGINE";
+  route: "FOCUS" | "MONITOR" | "ESCALATE";
+  signal_id: string;
+} {
+  return isRecord(value) &&
+    value.engine === "COSMOS ATTENTION ENGINE" &&
+    ["FOCUS", "MONITOR", "ESCALATE"].includes(String(value.route)) &&
+    isNonEmptyString(value.signal_id);
+}
+function validateRecommendationDomain(
+  requestDomain: OptimizationRequest["domain_id"],
+  entry: RecordValue,
+): string[] {
+  const errors: string[] = [];
+  if (entry.origin === undefined) {
+    if (entry.domain_id !== requestDomain) errors.push("Recommendation domain_id does not match the request domain.");
+    return errors;
+  }
+  if (!validateAttentionOrigin(entry.origin)) {
+    errors.push("Recommendation origin metadata is malformed.");
+    if (entry.domain_id !== requestDomain) errors.push("Recommendation domain_id does not match the request domain.");
+    return errors;
+  }
+  if (entry.origin.route === "ESCALATE") {
+    if (entry.domain_id !== "GOVERN") errors.push("Attention ESCALATE recommendations must route to GOVERN.");
+  } else if (entry.domain_id !== requestDomain) {
+    errors.push("Only Attention ESCALATE recommendations may cross into the GOVERN domain.");
+  }
+  return errors;
+}
 function validateRecommendations(domainId: OptimizationRequest["domain_id"], value: unknown): string[] {
   if (!Array.isArray(value)) return ["Optimizer returned an invalid recommendations payload."];
   const errors: string[] = [];
@@ -66,7 +97,7 @@ function validateRecommendations(domainId: OptimizationRequest["domain_id"], val
     if (!isNonEmptyString(entry.id) || !isNonEmptyString(entry.title) || !isNonEmptyString(entry.rationale)) {
       errors.push("Each recommendation requires an id, title and rationale.");
     }
-    if (entry.domain_id !== domainId) errors.push("Recommendation domain_id does not match the request domain.");
+    errors.push(...validateRecommendationDomain(domainId, entry));
     if (entry.requires_approval !== true) errors.push("All recommendations must retain the human-approval requirement.");
     if (entry.confidence !== undefined && (typeof entry.confidence !== "number" ||
       !Number.isFinite(entry.confidence) || entry.confidence < 0 || entry.confidence > 1)) {
