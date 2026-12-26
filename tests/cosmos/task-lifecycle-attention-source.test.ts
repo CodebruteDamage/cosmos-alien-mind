@@ -58,7 +58,7 @@ test("ATT-TASK-001 maps a consequential reapproval transition to an evidence-bac
 test("ATT-TASK-002 does not invent evidence for a transition without evidence references", async () => {
   const source = new TaskLifecycleAttentionSource({
     async listRecentTransitions() { return [{ ...event, evidenceRefs: [] }]; },
-  });
+  }, sourceOptions);
 
   const signals = await source.loadSignals(request, new AbortController().signal);
 
@@ -70,7 +70,7 @@ test("ATT-TASK-003 reflects degraded source quality without promoting confidence
     async listRecentTransitions() {
       return [{ ...event, risk: "read_only", sourceStatus: "degraded" }];
     },
-  });
+  }, sourceOptions);
 
   const signals = await source.loadSignals(request, new AbortController().signal);
 
@@ -97,7 +97,7 @@ test("ATT-TASK-005 respects cancellation before and after reading", async () => 
   before.abort();
   const source = new TaskLifecycleAttentionSource({
     async listRecentTransitions() { return [event]; },
-  });
+  }, sourceOptions);
   await assert.rejects(source.loadSignals(request, before.signal), /aborted/);
 
   const during = new AbortController();
@@ -106,7 +106,7 @@ test("ATT-TASK-005 respects cancellation before and after reading", async () => 
       during.abort();
       return [event];
     },
-  });
+  }, sourceOptions);
   await assert.rejects(delayed.loadSignals(request, during.signal), /aborted/);
 });
 
