@@ -133,15 +133,6 @@ export class NeonNeuralLinkStore {
             objective_id, memory_class, content, provenance, trust_state, confidence,
             observed_at, expires_at, retention_class, created_at, created_by,
             record_version, supersedes_record_id, sensitivity_label
-          ) VALUES (
-            ${record.tenantId}, ${record.subjectId}, ${record.recordId},
-            ${record.logicalRecordKey}, ${record.schemaVersion}, ${record.objectiveId ?? null},
-            ${record.memoryClass}, ${record.content}, ${JSON.stringify(record.provenance)}::jsonb,
-            'unverified', ${record.confidence ? JSON.stringify(record.confidence) : null}::jsonb,
-            ${record.observedAt}::timestamptz, ${record.expiresAt ?? null}::timestamptz,
-            ${record.retentionClass}, NOW(),
-            ${principal.subject}, ${record.recordVersion}, ${record.supersedesRecordId ?? null},
-            ${record.sensitivityLabel}
           )
           SELECT
             ${record.tenantId}, ${record.subjectId}, ${record.recordId},
