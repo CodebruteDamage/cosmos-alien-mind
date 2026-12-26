@@ -4,6 +4,8 @@ export const ATTENTION_ENGINE_VERSION = "1.0.0" as const;
 export const ATTENTION_MAX_ITEMS = 500;
 
 export const ATTENTION_ROUTES = ["FOCUS", "MONITOR", "SUPPRESS", "ESCALATE"] as const;
+export const ATTENTION_WEIGHTS = Object.freeze({ relevance: 0.30, urgency: 0.25, impact: 0.20, risk: 0.15, confidence: 0.10 });
+export const ATTENTION_THRESHOLDS = Object.freeze({ focus: 65, suppress: 25, suppressUrgencyMax: 40, suppressImpactMax: 35, escalateUrgencyMin: 60, focusSwitchMargin: 8 });
 export type AttentionRoute = (typeof ATTENTION_ROUTES)[number];
 export type AttentionRisk = "low" | "moderate" | "high" | "critical";
 export type AttentionSourceStatus = "healthy" | "degraded" | "unavailable";
@@ -82,7 +84,7 @@ const RISK_SCORE: Record<AttentionRisk, number> = {
 
 function priorityBand(score: number): AttentionPriorityBand {
   if (score >= 85) return "CRITICAL";
-  if (score >= 65) return "HIGH";
+  if (score >= ATTENTION_THRESHOLDS.focus) return "HIGH";
   if (score >= 40) return "NORMAL";
   return "LOW";
 }
@@ -90,11 +92,11 @@ function priorityBand(score: number): AttentionPriorityBand {
 function scoreSignal(signal: z.output<typeof AttentionSignalSchema>): number {
   const risk = RISK_SCORE[signal.risk];
   const weighted =
-    signal.relevance * 0.30 +
-    signal.urgency * 0.25 +
-    signal.impact * 0.20 +
-    risk * 0.15 +
-    signal.confidence * 100 * 0.10;
+    signal.relevance * ATTENTION_WEIGHTS.relevance +
+    signal.urgency * ATTENTION_WEIGHTS.urgency +
+    signal.impact * ATTENTION_WEIGHTS.impact +
+    risk * ATTENTION_WEIGHTS.risk +
+    signal.confidence * 100 * ATTENTION_WEIGHTS.confidence;
   return Number(Math.max(0, Math.min(100, weighted)).toFixed(2));
 }
 
@@ -105,7 +107,7 @@ function routeSignal(
   if (signal.risk === "critical") {
     return { route: "ESCALATE", reason: "critical-risk-signal-requires-governance-review" };
   }
-  if (signal.risk === "high" && signal.urgency >= 60) {
+  if (signal.risk === "high" && signal.urgency >= ATTENTION_THRESHOLDS.escalateUrgencyMin) {
     return { route: "ESCALATE", reason: "high-risk-and-urgent-signal-requires-governance-review" };
   }
   if (signal.sourceStatus === "unavailable") {
@@ -115,9 +117,9 @@ function routeSignal(
     return { route: "MONITOR", reason: "source-degraded-monitor-before-promoting-to-focus" };
   }
   if (
-    score < 25 &&
-    signal.urgency < 40 &&
-    signal.impact < 35 &&
+    score < ATTENTION_THRESHOLDS.suppress &&
+    signal.urgency < ATTENTION_THRESHOLDS.suppressUrgencyMax &&
+    signal.impact < ATTENTION_THRESHOLDS.suppressImpactMax &&
     signal.risk === "low"
   ) {
     return { route: "SUPPRESS", reason: "low-priority-signal-below-attention-threshold" };
@@ -148,13 +150,13 @@ export function evaluateAttention(
 
   const now = options.now instanceof Date ? options.now : new Date(options.now ?? Date.now());
   if (!Number.isFinite(now.getTime())) throw new TypeError("invalid evaluation time");
-  const switchMargin = options.switchMargin ?? 8;
+  const switchMargin = options.switchMargin ?? ATTENTION_THRESHOLDS.focusSwitchMargin;
   if (!Number.isFinite(switchMargin) || switchMargin < 0 || switchMargin > 100) {
     throw new TypeError("switchMargin must be between 0 and 100");
   }
 
   const parsed = input.signals.map((signal) => AttentionSignalSchema.parse(signal));
-  const evaluated = parsed.map((signal) => {
+  const evaluated: AttentionItem[] = parsed.map((signal): AttentionItem => {
     const score = scoreSignal(signal);
     const routed = routeSignal(signal, score);
     return {
@@ -175,7 +177,7 @@ export function evaluateAttention(
       contextRefs: [...signal.contextRefs],
       evidenceRefs: [...signal.evidenceRefs],
       requiresHumanReview: signal.risk === "high" || signal.risk === "critical",
-    } satisfies AttentionItem;
+    };
   });
 
   // Keep the strongest item per dedupe key; suppress the remaining duplicates.
