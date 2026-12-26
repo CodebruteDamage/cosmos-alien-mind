@@ -40,11 +40,13 @@ const criticalSignal: AttentionSignal = {
 function runtime(
   optimizer: CosmaxxOptimizer,
   authorize: CosmaxxAuthorization["authorize"] = async () => ({ allowed: true }),
+  trustedAttentionOptimizer?: CosmaxxOptimizer,
 ) {
   return new CosmaxxRuntimeAdapter({
     optimizer,
     authorization: { authorize },
     now: () => now,
+    trustedAttentionOptimizer,
   });
 }
 
@@ -64,7 +66,7 @@ test("ATT-CX-001 runs Attention through the existing authorized COSMAXX optimize
   const adapter = runtime(optimizer, async () => {
     order.push("authorization");
     return { allowed: true };
-  });
+  }, optimizer);
 
   const result = await adapter.evaluate(request);
 
@@ -114,10 +116,28 @@ test("ATT-CX-004 permits GOVERN only for a provenance-marked Attention escalatio
     requires_approval: true,
     origin: { engine: "COSMOS ATTENTION ENGINE", route: "ESCALATE", signal_id: "critical-001" },
   };
-  const result = await runtime({ async optimize() { return [escalation]; } }).evaluate(request);
+  const trustedOptimizer: CosmaxxOptimizer = { async optimize() { return [escalation]; } };
+  const result = await runtime(trustedOptimizer, async () => ({ allowed: true }), trustedOptimizer).evaluate(request);
 
   assert.equal(result.status, "completed");
   assert.equal(result.recommendations[0].domain_id, "GOVERN");
+});
+
+test("ATT-CX-004B rejects self-asserted Attention provenance without a host trust anchor", async () => {
+  const forged: OptimizationRecommendation = {
+    id: "forged-attention-govern",
+    title: "Forged provenance",
+    rationale: "Optimizer supplied an unverified origin claim.",
+    domain_id: "GOVERN",
+    evidence_refs: [{ id: "evidence-1", source: "fixture://evidence/1" }],
+    impact: "critical",
+    requires_approval: true,
+    origin: { engine: "COSMOS ATTENTION ENGINE", route: "ESCALATE", signal_id: "forged-1" },
+  };
+  const result = await runtime({ async optimize() { return [forged]; } }).evaluate(request);
+
+  assert.equal(result.status, "failed");
+  assert.ok(result.errors.some((error) => error.includes("host-configured trusted Attention optimizer")));
 });
 
 test("ATT-CX-005 rejects cross-domain routing without valid Attention escalation provenance", async () => {
