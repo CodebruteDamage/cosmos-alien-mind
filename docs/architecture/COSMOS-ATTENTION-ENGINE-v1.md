@@ -1,93 +1,61 @@
 # COSMOS ATTENTION ENGINE v1.0
 
-**Status:** Initial implementation candidate on isolated feature branch.  
+**Status:** Implementation candidate on isolated feature branch.  
 **Mode:** Deterministic, stateless attention scoring and routing.  
 **Position:** Capability module under COSMOS Core; not a separate agent.
 
 ## Responsibility
 
-The Attention Engine evaluates structured signals and recommends one of four routes:
+The engine evaluates structured signals and recommends FOCUS, MONITOR, SUPPRESS or ESCALATE. It does not invoke tools, execute tasks, grant capabilities, authorize access or persist memory.
 
-- `FOCUS` — high-priority work suitable for current attention.
-- `MONITOR` — retain for context and reassessment.
-- `SUPPRESS` — low-priority or duplicate signal; preserve the reason.
-- `ESCALATE` — high-risk signal requiring governance review.
+## Scoring and routing
 
-The engine does not invoke tools, execute tasks, grant capabilities, authorize access, or persist memory.
+The deterministic 0–100 score weights relevance 30%, urgency 25%, impact 20%, risk 15% and input confidence 10%. Risk mapping is low=10, moderate=35, high=70 and critical=100. FOCUS begins at 65; critical risk always escalates; high risk escalates when urgency is at least 60. Unavailable sources remain MONITOR unless a higher-risk escalation rule applies. Degraded sources cannot be promoted to FOCUS. Duplicate route precedence is ESCALATE, FOCUS, MONITOR, SUPPRESS.
 
-## Scoring model
+Scores are triage heuristics, not probabilities of truth. Upstream systems must ground all inputs in verified evidence.
 
-A deterministic 0–100 triage score uses:
+## Phase 3 — COSMAXX recommendation bridge
 
-| Dimension | Weight |
-|---|---:|
-| Relevance | 30% |
-| Urgency | 25% |
-| Impact | 20% |
-| Risk class | 15% |
-| Input confidence | 10% |
+`lib/cosmos/attention-cosmaxx-adapter.ts` converts Attention Engine reports into `OptimizationRecommendation` records. It:
+- Omits SUPPRESS items.
+- Requires at least one evidence reference per recommendation.
+- Rejects stale or malformed reports.
+- Preserves ESCALATE and routes it to the GOVERN domain.
+- Marks every recommendation `requires_approval: true`.
+- Explicitly returns `executionAuthorized: false`; it does not call COSMAXX executors or WARP GATE.
 
-Risk mapping: low=10, moderate=35, high=70, critical=100. Priority bands are LOW (<40), NORMAL (40–64.99), HIGH (65–84.99), and CRITICAL (85–100).
+The bridge is an adapter contract, not a live COSMAXX runtime connection. Trusted upstream evidence and authorization remain external requirements.
 
-The score is a routing heuristic, not a probability of truth. Upstream systems must ground all input dimensions in evidence.
+## Sequential cloud pipeline
 
-## Routing precedence
+Workflow: `.github/workflows/cosmos-phase-pipeline.yml`
 
-1. Critical risk -> ESCALATE.
-2. High risk with urgency >=60 -> ESCALATE.
-3. Unavailable source -> MONITOR, unless a higher-risk escalation rule already applies.
-4. Degraded source with score >=65 -> MONITOR pending evidence recovery.
-5. Low score, low urgency/impact and low risk -> SUPPRESS.
-6. Score >=65 -> FOCUS.
-7. Otherwise -> MONITOR.
+| Phase | Automated gate |
+|---|---|
+| 2 — Benchmark | Typecheck, full tests, 31-sample benchmark, retained JSON artifact |
+| 3 — COSMAXX | Recommendation bridge tests: route mapping, evidence, staleness, approval and authority invariants |
+| 4 — WARP GATE | Canonical authorization and grant contract suite |
+| 5 — Evidence | Canonical evidence adapter contract suite |
+| 6 — Pilot | Synthetic non-production mixed-signal workload |
+| Final | Lint and production build |
 
-Duplicate signals sharing a deduplication key retain one representative. Route precedence is ESCALATE, FOCUS, MONITOR, then SUPPRESS; score and observation time break ties within a route. This prevents a high-scoring duplicate from hiding a governance escalation. Other copies are marked SUPPRESS with a pointer to the winner. Focus-switch hysteresis retains the prior focus unless a challenger exceeds it by the configured margin.
+The workflow is sequential: any failed step stops later phases. The benchmark artifact is retained for 30 days. This pipeline validates code and contracts; it does not autonomously invent or implement missing future modules.
 
-## Integration boundaries
+## Governance and release gates
 
-- **COSMOS Core:** hosts this pure capability.
-- **COSMAXX:** may consume the report as a recommendation; this module does not invoke COSMAXX.
-- **WARP GATE:** remains the sole authorization authority. It must independently authorize protected actions using the canonical execution contract.
-- **PURIFY / Evidence:** upstream evidence must validate signal provenance and input quality.
-- **Human approval:** consequential actions retain action-specific approval requirements.
+- WARP GATE remains the sole authorization authority.
+- Consequential actions require human approval.
+- No permission grants, database migrations, production activation, PR merge or deployment are performed by this workflow.
+- Phase 7 remains a human-reviewed release-readiness gate.
+- CI success is not proof of L4 qualification or production readiness.
+- No production traffic, live telemetry or real-world action is part of the synthetic pilot.
 
-A route of FOCUS or ESCALATE is never an execution grant. The report explicitly returns `executionAuthorized: false`.
+## Validation commands
 
-## Correctness validation
-
-Test file: `test/cosmos/attention-engine.test.ts`  
-Run: `npm run test:cosmos`
-
-Acceptance cases:
-- ATT-001 relevance ranking
-- ATT-002 priority classification
-- ATT-003 urgency weighting
-- ATT-004 duplicate suppression
-- ATT-005 context/evidence reference retention
-- ATT-006 focus-switch hysteresis
-- ATT-007 high-risk escalation
-- ATT-008 governance non-authority invariant
-- ATT-009 bounded batch/resource behavior
-- ATT-010 unavailable-provider recovery routing
-- ATT-011 escalation preservation during duplicate suppression
-
-## Performance benchmark
-
-Run: `npm run benchmark:attention`
-
-The cloud workflow benchmarks batch sizes 1, 50, 100, 200 and 500 using deterministic synthetic inputs. It performs warm-up iterations and 31 measured samples per batch size, then records:
-
-- Per-evaluation latency: min, p50, p95, p99, max and mean.
-- Evaluations per second and signals per second.
-- Informational process heap delta.
-- Node version, runner platform, architecture and CPU model.
-
-GitHub Actions uploads `artifacts/attention-benchmark.json` as a 30-day artifact. The benchmark is a sequential single-process microbenchmark, not a production concurrency or stress test. Heap delta is GC-sensitive. No pass/fail performance threshold is asserted until a stable baseline is collected on comparable runners.
-
-## Limitations and release gates
-
-- This milestone is stateless; memory, audit persistence and telemetry transport are not implemented.
-- Input confidence and source status are caller-supplied and require trusted upstream provenance.
-- The engine is not connected to production COSMAXX or WARP GATE adapters.
-- Local Core integration and local test execution remain pending until the authorized workstation is online.
-- Passing CI and a benchmark run are necessary but not sufficient for L4 qualification or production deployment.
+- `npm run typecheck`
+- `npm run test:all`
+- `npm run benchmark:attention`
+- `npx tsx --test test/cosmos/attention-cosmaxx-adapter.test.ts`
+- `npx tsx --test test/cosmos/attention-pilot.test.ts`
+- `npm run lint`
+- `npm run build`
