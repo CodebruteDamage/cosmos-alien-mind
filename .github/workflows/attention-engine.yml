@@ -4,11 +4,9 @@ on:
   push:
     branches:
       - feat/cosmos-attention-engine-v1
-      - cosmos/jarvis-awareness-integration-v1
   pull_request:
     branches:
       - integration/l4-flagship-candidate-v1
-      - cosmos/l4-continuity-purify-implementation-v1
 
 permissions:
   contents: read
