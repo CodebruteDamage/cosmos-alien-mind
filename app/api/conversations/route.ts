@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
     return apiError("ORIGIN_REJECTED", "Request origin is not trusted.", 403);
   }
 
-  if (!process.env.DATABASE_URL) {
+  if (!isRuntimeDatabaseConfigured()) {
     return apiError("DATABASE_NOT_CONFIGURED", "Database is not configured.", 503);
   }
 
