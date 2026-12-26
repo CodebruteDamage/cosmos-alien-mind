@@ -135,6 +135,11 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS cosmos_neural_memory_records_immutable ON cosmos_neural_memory_records;
+CREATE TRIGGER cosmos_neural_memory_records_immutable
+  BEFORE UPDATE OR DELETE ON cosmos_neural_memory_records
+  FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
+
 DROP TRIGGER IF EXISTS cosmos_neural_memory_events_immutable ON cosmos_neural_memory_events;
 CREATE TRIGGER cosmos_neural_memory_events_immutable
   BEFORE UPDATE OR DELETE ON cosmos_neural_memory_events
@@ -143,6 +148,11 @@ CREATE TRIGGER cosmos_neural_memory_events_immutable
 DROP TRIGGER IF EXISTS cosmos_session_continuity_events_immutable ON cosmos_session_continuity_events;
 CREATE TRIGGER cosmos_session_continuity_events_immutable
   BEFORE UPDATE OR DELETE ON cosmos_session_continuity_events
+  FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
+
+DROP TRIGGER IF EXISTS cosmos_session_checkpoints_immutable ON cosmos_session_checkpoints;
+CREATE TRIGGER cosmos_session_checkpoints_immutable
+  BEFORE UPDATE OR DELETE ON cosmos_session_checkpoints
   FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
 
 DROP TRIGGER IF EXISTS cosmos_purification_scans_immutable ON cosmos_purification_scans;
