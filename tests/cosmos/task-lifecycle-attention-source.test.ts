@@ -147,6 +147,7 @@ test("ATT-TASK-006 connects the read-only task source through authorized COSMAXX
   const runtime = new CosmaxxRuntimeAdapter({
     authorization: { async authorize() { return { allowed: true }; } },
     optimizer,
+    trustedAttentionOptimizer: optimizer,
     now: () => fixedNow,
   });
 
