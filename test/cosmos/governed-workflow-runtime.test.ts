@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runGovernedWorkflow } from "../../lib/cosmos/governed-workflow-runtime";
 import { executeWorkflow } from "../../lib/workflow-runtime";
+import { workflowIdempotencyKey } from "../../lib/cosmos/trusted-workflow-authorizer";
 import type { AuthenticatedPrincipal } from "../../lib/cosmos/identity";
 import type { WorkflowDefinition } from "../../lib/workflow-runtime";
 
@@ -123,4 +124,11 @@ test("workflow event sink is awaited before capability execution", async () => {
   assert.equal(handlerCalled, true);
   assert.ok(order.indexOf("event:step.started") < order.indexOf("handler"));
   assert.ok(order.indexOf("handler") < order.indexOf("event:step.verified"));
+});
+
+test("WARP GATE and workflow handlers share a stable bounded idempotency key", () => {
+  const key = workflowIdempotencyKey("tenant-1", "user-1", "workflow-1", 1, "step-1");
+  assert.match(key, /^wf:[a-f0-9]{64}$/);
+  assert.equal(key, workflowIdempotencyKey("tenant-1", "user-1", "workflow-1", 1, "step-1"));
+  assert.notEqual(key, workflowIdempotencyKey("tenant-2", "user-1", "workflow-1", 1, "step-1"));
 });
