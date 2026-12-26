@@ -1,0 +1,42 @@
+name: COSMOS Purification and Continuity Validation
+
+on:
+  push:
+    branches:
+      - cosmos/l4-continuity-purify-implementation-v1
+  pull_request:
+    branches:
+      - integration/l4-flagship-candidate-v1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmos-purification-continuity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: COSMOS tests
+        run: npm run test:cosmos
+      - name: COSMAXX tests
+        run: npm run test:cosmaxx
+      - name: Contract tests
+        run: npm run test:contracts
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
