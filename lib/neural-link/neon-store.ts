@@ -169,6 +169,7 @@ export class NeonNeuralLinkStore {
     const validation = validateNeuralLinkRetrieveRequestV1(request);
     if (!validation.ok) return { ok: false, reason: "INVALID_SCOPE", traceId: request?.correlationId ?? "invalid" };
     if (context.tenantId !== principal.tenantId || context.subjectId !== principal.subject ||
+        context.purpose !== request.purpose || context.correlationId !== request.correlationId ||
         !context.objectiveIds.includes(request.objectiveId) ||
         request.memoryClasses.some((memoryClass) => !context.allowedMemoryClasses.includes(memoryClass))) {
       return { ok: false, reason: "DENIED", traceId: request.correlationId };
