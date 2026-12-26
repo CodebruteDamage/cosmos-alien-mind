@@ -108,7 +108,9 @@ export class NeonNeuralLinkStore {
 
     try {
       const sql = getSql();
-      const rows = await sql`
+      const transaction = await sql.transaction([
+        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`
         WITH inserted_record AS (
           INSERT INTO cosmos_neural_memory_records (
             tenant_id, subject_id, record_id, logical_record_key, schema_version,
@@ -148,7 +150,9 @@ export class NeonNeuralLinkStore {
           RETURNING event_id, event_type
         )
         SELECT event_id FROM inserted_events WHERE event_type = 'captured' LIMIT 1
-      `;
+      `,
+      ]);
+      const rows = transaction[1] as unknown as Array<{ event_id: string }>;
       if (!rows[0]?.event_id) return { ok: false, errors: ["Memory capture was not persisted."] };
       return { ok: true, recordId: record.recordId, eventId: String(rows[0].event_id) };
     } catch {
@@ -172,7 +176,9 @@ export class NeonNeuralLinkStore {
 
     try {
       const sql = getSql();
-      const rows = await sql`
+      const transaction = await sql.transaction([
+        sql`SELECT set_config('app.tenant_id', ${principal.tenantId}, true), set_config('app.subject_id', ${principal.subject}, true)`,
+        sql`
         SELECT
           record_id, logical_record_key, schema_version, tenant_id, subject_id, objective_id,
           memory_class, content, provenance, trust_state, confidence,
@@ -197,10 +203,12 @@ export class NeonNeuralLinkStore {
           )
         ORDER BY relevance DESC, observed_at DESC
         LIMIT 200
-      `;
+      `,
+      ]);
+      const rows = transaction[1] as unknown as MemoryRow[];
 
       const items: Extract<NeuralLinkRetrieveResultV1, { ok: true }>["items"] = [];
-      for (const raw of rows as unknown as MemoryRow[]) {
+      for (const raw of rows) {
         if (!request.memoryClasses.includes(raw.memory_class)) continue;
         const record = mapRecord(raw);
         const recordValidation = validateNeuralMemoryRecordV1(record);
