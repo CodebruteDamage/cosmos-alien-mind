@@ -298,6 +298,41 @@ BEGIN
 END;
 $cosmos$;
 
+-- Serialize duplicate-digest checks and persist duplicate findings at the database boundary.
+CREATE OR REPLACE FUNCTION cosmos_mark_duplicate_purification_digest()
+RETURNS TRIGGER LANGUAGE plpgsql AS $cosmos$
+BEGIN
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(NEW.tenant_id || ':' || NEW.subject_id || ':' || NEW.content_digest, 0)
+  );
+  IF EXISTS (
+    SELECT 1 FROM cosmos_purification_scans
+    WHERE tenant_id = NEW.tenant_id
+      AND subject_id = NEW.subject_id
+      AND content_digest = NEW.content_digest
+  ) THEN
+    IF NEW.disposition = 'PASS' THEN
+      NEW.disposition := 'REVIEW_REQUIRED';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements(NEW.findings) AS finding
+      WHERE finding->>'code' = 'DUPLICATE_DIGEST'
+    ) THEN
+      NEW.findings := NEW.findings || jsonb_build_array(
+        jsonb_build_object('code', 'DUPLICATE_DIGEST', 'severity', 'warning', 'evidenceRef', NEW.item_id)
+      );
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$cosmos$;
+
+DROP TRIGGER IF EXISTS cosmos_purification_duplicate_digest_guard ON cosmos_purification_scans;
+CREATE TRIGGER cosmos_purification_duplicate_digest_guard
+  BEFORE INSERT ON cosmos_purification_scans
+  FOR EACH ROW EXECUTE FUNCTION cosmos_mark_duplicate_purification_digest();
+
 -- Fail-closed row-level tenant and subject isolation.
 -- Trusted server adapters must set both GUCs transaction-locally from the verified session.
 ALTER TABLE cosmos_neural_memory_records ENABLE ROW LEVEL SECURITY;
