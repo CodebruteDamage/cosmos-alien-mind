@@ -126,16 +126,28 @@ export class NeonNeuralLinkStore {
             ${record.sensitivityLabel}
           )
           RETURNING record_id
+        ),
+        inserted_events AS (
+          INSERT INTO cosmos_neural_memory_events (
+            tenant_id, subject_id, record_id, event_type, actor_id, reason,
+            correlation_id, policy_version, evidence_refs
+          )
+          SELECT ${principal.tenantId}, ${principal.subject}, record_id, 'captured',
+            ${principal.subject}, ${metadata.reason}, ${metadata.correlationId},
+            ${metadata.policyVersion}, ${JSON.stringify(evidenceRefs)}::jsonb
+          FROM inserted_record
+          UNION ALL
+          SELECT previous.tenant_id, previous.subject_id, previous.record_id, 'superseded',
+            ${principal.subject}, ${metadata.reason}, ${metadata.correlationId},
+            ${metadata.policyVersion}, ${JSON.stringify(evidenceRefs)}::jsonb
+          FROM cosmos_neural_memory_records AS previous
+          WHERE previous.tenant_id = ${principal.tenantId}
+            AND previous.subject_id = ${principal.subject}
+            AND previous.record_id = ${record.supersedesRecordId ?? null}
+            AND EXISTS (SELECT 1 FROM inserted_record)
+          RETURNING event_id, event_type
         )
-        INSERT INTO cosmos_neural_memory_events (
-          tenant_id, subject_id, record_id, event_type, actor_id, reason,
-          correlation_id, policy_version, evidence_refs
-        )
-        SELECT ${principal.tenantId}, ${principal.subject}, record_id, 'captured',
-          ${principal.subject}, ${metadata.reason}, ${metadata.correlationId},
-          ${metadata.policyVersion}, ${JSON.stringify(evidenceRefs)}::jsonb
-        FROM inserted_record
-        RETURNING event_id
+        SELECT event_id FROM inserted_events WHERE event_type = 'captured' LIMIT 1
       `;
       if (!rows[0]?.event_id) return { ok: false, errors: ["Memory capture was not persisted."] };
       return { ok: true, recordId: record.recordId, eventId: String(rows[0].event_id) };
@@ -172,6 +184,13 @@ export class NeonNeuralLinkStore {
           AND subject_id = ${principal.subject}
           AND (objective_id = ${request.objectiveId}
             OR (objective_id IS NULL AND memory_class = 'APPROVED_KNOWLEDGE'))
+          AND NOT EXISTS (
+            SELECT 1
+            FROM cosmos_neural_memory_records AS newer
+            WHERE newer.tenant_id = cosmos_neural_memory_records.tenant_id
+              AND newer.subject_id = cosmos_neural_memory_records.subject_id
+              AND newer.supersedes_record_id = cosmos_neural_memory_records.record_id
+          )
           AND (
             to_tsvector('simple', content) @@ plainto_tsquery('simple', ${request.query})
             OR memory_class = 'APPROVED_KNOWLEDGE'
