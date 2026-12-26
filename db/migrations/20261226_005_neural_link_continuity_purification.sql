@@ -1,0 +1,159 @@
+-- COSMOS L4 continuity + Neural Link persistence + purification evidence ledger.
+-- PREPARATION ONLY: do not apply to production without an approved environment,
+-- backup/restore test, authenticated tenant-context design, and security review.
+-- All source content remains evidence; this migration does not delete or rewrite it.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS cosmos_neural_memory_records (
+  tenant_id TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  record_id UUID NOT NULL,
+  logical_record_key TEXT NOT NULL,
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+  objective_id TEXT,
+  memory_class TEXT NOT NULL CHECK (memory_class IN (
+    'APPROVED_KNOWLEDGE', 'TASK_CONTEXT', 'EXTERNAL_EVIDENCE', 'UNTRUSTED_INPUT'
+  )),
+  content JSONB NOT NULL,
+  provenance JSONB NOT NULL CHECK (jsonb_typeof(provenance) = 'object'),
+  trust_state TEXT NOT NULL CHECK (trust_state IN (
+    'unverified', 'reviewed', 'approved', 'superseded', 'rejected'
+  )),
+  confidence JSONB,
+  observed_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ,
+  retention_class TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by TEXT NOT NULL,
+  record_version INTEGER NOT NULL CHECK (record_version > 0),
+  supersedes_record_id UUID,
+  sensitivity_label TEXT NOT NULL CHECK (sensitivity_label IN (
+    'public', 'internal', 'confidential', 'restricted'
+  )),
+  PRIMARY KEY (tenant_id, subject_id, record_id),
+  UNIQUE (tenant_id, subject_id, logical_record_key, record_version),
+  FOREIGN KEY (tenant_id, subject_id, supersedes_record_id)
+    REFERENCES cosmos_neural_memory_records (tenant_id, subject_id, record_id)
+);
+
+CREATE INDEX IF NOT EXISTS cosmos_neural_memory_scope_idx
+  ON cosmos_neural_memory_records
+  (tenant_id, subject_id, objective_id, memory_class, trust_state, observed_at DESC);
+
+CREATE INDEX IF NOT EXISTS cosmos_neural_memory_versions_idx
+  ON cosmos_neural_memory_records
+  (tenant_id, subject_id, logical_record_key, record_version DESC);
+
+CREATE TABLE IF NOT EXISTS cosmos_neural_memory_events (
+  tenant_id TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  event_id UUID NOT NULL DEFAULT gen_random_uuid(),
+  record_id UUID NOT NULL,
+  event_type TEXT NOT NULL CHECK (event_type IN (
+    'captured', 'reviewed', 'approved', 'rejected', 'superseded',
+    'withdrawn', 'expired', 'deletion_requested'
+  )),
+  actor_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  correlation_id TEXT NOT NULL,
+  policy_version TEXT NOT NULL,
+  evidence_refs JSONB NOT NULL DEFAULT '[]'::jsonb
+    CHECK (jsonb_typeof(evidence_refs) = 'array'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (tenant_id, subject_id, event_id),
+  FOREIGN KEY (tenant_id, subject_id, record_id)
+    REFERENCES cosmos_neural_memory_records (tenant_id, subject_id, record_id)
+);
+
+CREATE INDEX IF NOT EXISTS cosmos_neural_memory_events_record_idx
+  ON cosmos_neural_memory_events (tenant_id, subject_id, record_id, created_at, event_id);
+
+CREATE TABLE IF NOT EXISTS cosmos_session_continuity_events (
+  tenant_id TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  sequence BIGINT NOT NULL CHECK (sequence > 0),
+  event_id UUID NOT NULL DEFAULT gen_random_uuid(),
+  event_type TEXT NOT NULL CHECK (event_type IN (
+    'SESSION_STARTED', 'CHECKPOINTED', 'PAUSED', 'RESUMED',
+    'RECOVERY_STARTED', 'COMPLETED', 'CANCELLED'
+  )),
+  occurred_at TIMESTAMPTZ NOT NULL,
+  correlation_id TEXT NOT NULL,
+  evidence_refs JSONB NOT NULL DEFAULT '[]'::jsonb
+    CHECK (jsonb_typeof(evidence_refs) = 'array'),
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+  PRIMARY KEY (tenant_id, subject_id, session_id, sequence),
+  UNIQUE (tenant_id, subject_id, event_id)
+);
+
+CREATE TABLE IF NOT EXISTS cosmos_session_checkpoints (
+  tenant_id TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  sequence BIGINT NOT NULL CHECK (sequence > 0),
+  checkpoint_id UUID NOT NULL DEFAULT gen_random_uuid(),
+  status TEXT NOT NULL CHECK (status IN (
+    'ACTIVE', 'PAUSED', 'WAITING', 'RECOVERING', 'COMPLETED', 'CANCELLED'
+  )),
+  objective TEXT NOT NULL,
+  completed_step_ids JSONB NOT NULL CHECK (jsonb_typeof(completed_step_ids) = 'array'),
+  pending_step_ids JSONB NOT NULL CHECK (jsonb_typeof(pending_step_ids) = 'array'),
+  evidence_refs JSONB NOT NULL DEFAULT '[]'::jsonb
+    CHECK (jsonb_typeof(evidence_refs) = 'array'),
+  source_event_ids JSONB NOT NULL CHECK (jsonb_typeof(source_event_ids) = 'array'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+  PRIMARY KEY (tenant_id, subject_id, session_id, sequence),
+  UNIQUE (tenant_id, subject_id, checkpoint_id)
+);
+
+CREATE TABLE IF NOT EXISTS cosmos_purification_scans (
+  tenant_id TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  scan_id UUID NOT NULL DEFAULT gen_random_uuid(),
+  item_id TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  source_version TEXT,
+  content_digest TEXT NOT NULL CHECK (content_digest ~ '^sha256:[a-fA-F0-9]{64}$'),
+  disposition TEXT NOT NULL CHECK (disposition IN ('PASS', 'REVIEW_REQUIRED', 'QUARANTINE')),
+  findings JSONB NOT NULL CHECK (jsonb_typeof(findings) = 'array'),
+  contract_version TEXT NOT NULL,
+  scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (tenant_id, subject_id, scan_id)
+);
+
+CREATE INDEX IF NOT EXISTS cosmos_purification_item_history_idx
+  ON cosmos_purification_scans (tenant_id, subject_id, item_id, scanned_at DESC);
+
+-- Append-only enforcement for memory content and continuity evidence.
+CREATE OR REPLACE FUNCTION cosmos_reject_immutable_evidence_mutation()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'COSMOS evidence records are append-only; write a superseding version or lifecycle event';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS cosmos_neural_memory_events_immutable ON cosmos_neural_memory_events;
+CREATE TRIGGER cosmos_neural_memory_events_immutable
+  BEFORE UPDATE OR DELETE ON cosmos_neural_memory_events
+  FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
+
+DROP TRIGGER IF EXISTS cosmos_session_continuity_events_immutable ON cosmos_session_continuity_events;
+CREATE TRIGGER cosmos_session_continuity_events_immutable
+  BEFORE UPDATE OR DELETE ON cosmos_session_continuity_events
+  FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
+
+DROP TRIGGER IF EXISTS cosmos_purification_scans_immutable ON cosmos_purification_scans;
+CREATE TRIGGER cosmos_purification_scans_immutable
+  BEFORE UPDATE OR DELETE ON cosmos_purification_scans
+  FOR EACH ROW EXECUTE FUNCTION cosmos_reject_immutable_evidence_mutation();
+
+COMMIT;
+
+-- SECURITY GATE (deliberately not automated here):
+-- Before application use, define trusted server-side tenant/subject context,
+-- exact grants for the application role, RLS policies, pooled-connection context
+-- reset tests, retention/deletion policy, and independent migration review.
+-- Do not expose these tables directly to model-generated SQL or client input.
