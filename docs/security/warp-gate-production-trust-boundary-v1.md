@@ -32,7 +32,8 @@ Required server-only settings:
 - `WARP_GATE_ED25519_PUBLIC_KEY`: pinned Ed25519 public key used by the executor verifier.
 - `WARP_GATE_ISSUER`, `WARP_GATE_AUDIENCE`: exact issuer and executor audience.
 - `WARP_GATE_POLICY_VERSION`: policy version bound into the request and signed grant.
-- `DATABASE_URL`: least-privilege Neon connection able to invoke the atomic replay-consumption function.
+- `COSMOS_RUNTIME_DATABASE_URL`: dedicated least-privilege Neon connection for application data and atomic replay consumption. In production this is required; the legacy `DATABASE_URL` fallback is development-only.
+- `AUTH_DATABASE_URL`: separate Better Auth database connection for authentication tables. Production authentication does not reuse the COSMOS runtime role.
 
 The executor sends `POST {request: WarpGateV12Request}` with JSON content type and a server-only bearer token. Redirects are rejected, the request times out after five seconds, and the response is limited to 16 KiB. The issuer must return the normalized `WarpGateGrantBindingV12` object, including the compact Ed25519 JWS in `signedGrant`. The executor independently verifies every claim and atomically consumes the grant and tenant-bound nonce before allowing the API operation.
 
