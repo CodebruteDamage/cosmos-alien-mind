@@ -10,7 +10,7 @@ export type OsboTaskState = "pending" | "running" | "passed" | "failed" | "block
 export interface OsboTask { id: string; title: string; dependencies: string[]; operation: OsboOperation; risk: OsboRisk; acceptanceCriteria: string[]; }
 export interface OsboTaskRecord { id: string; state: OsboTaskState; evidenceRefs: string[]; failureReason?: string; }
 export interface OsboPlan { campaignId: string; tasks: OsboTask[]; }
-export interface OsboPlanError { code: "INVALID_CAMPAIGN" | "DUPLICATE_TASK" | "UNKNOWN_DEPENDENCY" | "DEPENDENCY_CYCLE" | "MISSING_ACCEPTANCE_CRITERIA"; message: string; }
+export interface OsboPlanError { code: "INVALID_CAMPAIGN" | "INVALID_TASK" | "DUPLICATE_TASK" | "UNKNOWN_DEPENDENCY" | "DEPENDENCY_CYCLE" | "MISSING_ACCEPTANCE_CRITERIA"; message: string; }
 /** A scheduling candidate only; this is never an execution or authorization grant. */
 export interface OsboReadyTask { task: OsboTask; schedulingEligible: boolean; blockedReason?: string; }
 const PROTECTED = new Set<OsboOperation>(["database_migration", "protected_merge", "production_deploy"]);
@@ -24,8 +24,9 @@ export function validateOsboPlan(plan: OsboPlan): OsboPlanError[] {
   for (const task of plan.tasks) {
     if (!task || typeof task.id !== "string" || !task.id.trim() || ids.has(task.id)) errors.push({ code: "DUPLICATE_TASK", message: "Task ID is empty or duplicated: " + (task?.id ?? "<invalid>") });
     if (task && typeof task.id === "string") ids.add(task.id);
+    if (!task || typeof task.title !== "string" || !task.title.trim() || !["inspect", "local_test", "nonprod_write", "database_migration", "protected_merge", "production_deploy"].includes(task.operation) || !["read_only", "side_effect", "high_impact", "critical"].includes(task.risk)) errors.push({ code: "INVALID_TASK", message: "Task title, operation or risk is invalid: " + (task?.id ?? "<invalid>") });
     if (!task || !Array.isArray(task.acceptanceCriteria) || !task.acceptanceCriteria.length || task.acceptanceCriteria.some(x => typeof x !== "string" || !x.trim())) errors.push({ code: "MISSING_ACCEPTANCE_CRITERIA", message: "Task has no usable acceptance criteria: " + (task?.id ?? "<invalid>") });
-    if (!task || !Array.isArray(task.dependencies)) errors.push({ code: "UNKNOWN_DEPENDENCY", message: "Task dependencies must be an array: " + (task?.id ?? "<invalid>") });
+    if (!task || !Array.isArray(task.dependencies) || task.dependencies.some(dep => typeof dep !== "string" || !dep.trim())) errors.push({ code: "UNKNOWN_DEPENDENCY", message: "Task dependencies must be nonblank string IDs: " + (task?.id ?? "<invalid>") });
   }
   for (const task of plan.tasks) if (task && Array.isArray(task.dependencies)) for (const dep of task.dependencies) if (!ids.has(dep)) errors.push({ code: "UNKNOWN_DEPENDENCY", message: "Unknown dependency " + dep + " on " + task.id });
   const byId = new Map(plan.tasks.filter(Boolean).map(t => [t.id, t]));
