@@ -79,8 +79,8 @@ test("requires WARP GATE approval before activation and records decision", async
   assert.equal(result.accepted, true);
   assert.equal(result.engine?.state, "ACTIVE");
   assert.equal(result.engine?.last_decision_id, "wg-allow-42");
-  assert.equal(requests.at(-1)?.approval_ref, "human-approval-7");
-  assert.equal(requests.at(-1)?.action, "engine.lifecycle.active");
+  assert.equal(requests[requests.length - 1]?.approval_ref, "human-approval-7");
+  assert.equal(requests[requests.length - 1]?.action, "engine.lifecycle.active");
 });
 
 test("fails closed when WARP GATE denies or is unavailable", async () => {
