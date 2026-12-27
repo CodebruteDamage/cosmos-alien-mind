@@ -125,3 +125,27 @@ test("invalid lifecycle transitions are rejected", () => {
     reason: "skip gates",
   }), /Invalid mission transition/);
 });
+
+
+import { MASTER_ANALYZER_LOADOUT, validateLoadout } from "../lib/skydive";
+
+test("Master Analyzer reusable loadout passes its preflight contract", () => {
+  const readiness = validateLoadout(MASTER_ANALYZER_LOADOUT);
+  assert.equal(readiness.ready, true);
+  assert.deepEqual(readiness.errors, []);
+  assert.equal(MASTER_ANALYZER_LOADOUT.governance.authorizationAuthority, "WARP_GATE");
+  assert.equal(MASTER_ANALYZER_LOADOUT.governance.productionWritesAllowed, false);
+});
+
+test("loadout rejects overlapping allowed and excluded targets", () => {
+  const invalid = {
+    ...MASTER_ANALYZER_LOADOUT,
+    scope: {
+      ...MASTER_ANALYZER_LOADOUT.scope,
+      excludedTargets: [...MASTER_ANALYZER_LOADOUT.scope.excludedTargets, "master-analyzer"],
+    },
+  };
+  const readiness = validateLoadout(invalid);
+  assert.equal(readiness.ready, false);
+  assert.ok(readiness.errors.some((error) => error.includes("both allowed and excluded")));
+});
