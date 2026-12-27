@@ -27,3 +27,6 @@ test("campaign does not silently authorize protected operations", () => {
   const campaign = createOsboGreenIntegrationPlan();
   assert.equal(campaign.tasks.some(t => ["database_migration", "protected_merge", "production_deploy"].includes(t.operation)), false);
 });
+
+test("rejects unsupported operation and risk values", () => { const invalidOperation = { campaignId: "x", tasks: [{ ...task("a"), operation: "shell_everything" }] }; const invalidRisk = { campaignId: "x", tasks: [{ ...task("a"), risk: "unbounded" }] }; assert.ok(validateOsboPlan(invalidOperation).some(x => x.code === "INVALID_TASK")); assert.ok(validateOsboPlan(invalidRisk).some(x => x.code === "INVALID_TASK")); });
+test("rejects malformed dependency identifiers and blank titles", () => { const malformedDependency = { campaignId: "x", tasks: [{ ...task("a"), dependencies: [null] }] }; const blankTitle = { campaignId: "x", tasks: [{ ...task("a"), title: " " }] }; assert.ok(validateOsboPlan(malformedDependency).some(x => x.code === "UNKNOWN_DEPENDENCY")); assert.ok(validateOsboPlan(blankTitle).some(x => x.code === "INVALID_TASK")); });
