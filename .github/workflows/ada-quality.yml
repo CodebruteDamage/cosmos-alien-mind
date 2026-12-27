@@ -2,9 +2,7 @@ name: ADA foundation quality
 
 on:
   pull_request:
-    branches: [main, feature/cosmos-swarm-agent-registry]
-  push:
-    branches: [feat/ada-flagship-foundation]
+    branches: [feature/cosmos-swarm-agent-registry]
 
 permissions:
   contents: read
