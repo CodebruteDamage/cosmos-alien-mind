@@ -1,0 +1,70 @@
+# COSMOS J2.2 — Replay Adapter Decision Record v1
+
+**Status:** Discovery complete; implementation contract proposed; security and persistence qualification pending.  
+**Branch:** `cosmos/jarvis-l4-reconciled-v1`  
+**Scope:** Design decision only. No database migration, runtime write, secret change, deployment, or production activation.
+
+## 1. Discovery evidence
+
+The JARVIS branch already contains a Neon Postgres server-side client in `lib/db.ts`. It uses `@neondatabase/serverless` and selects `COSMOS_RUNTIME_DATABASE_URL` for production runtime access. The existing SQL schema is `db/schema.sql`.
+
+The current schema defines `conversations` and `messages`; it does not define a trusted-event replay/claim table. No existing replay adapter or durable dead-letter/reconciliation store was found in the inspected files.
+
+Relevant existing contracts:
+- `lib/db.ts`: canonical server-side Neon client and runtime environment-variable boundary.
+- `db/schema.sql`: current PostgreSQL schema; no replay persistence objects.
+- `lib/cosmos/trusted-event-ingress.ts`: injected `claimEvent` and `releaseEventClaim` ports using opaque claim tokens.
+- `docs/architecture/COSMOS-TRUSTED-EVENT-INGRESS-v1.md`: host responsibilities and recovery requirements.
+
+## 2. Architecture decision
+
+Use the repository's existing Neon Postgres service as the **candidate canonical persistence backend** for J2.2. Do not introduce another database, replay engine, broker, or persistence client.
+
+This is a backend-selection decision, not authorization to write to a database. The adapter must use the existing server-only database access boundary and must not expose database credentials or add a public unauthenticated endpoint.
+
+## 3. Required additive persistence contract
+
+A future migration may introduce a dedicated replay-claim table with, at minimum:
+- tenant, source, and event identity;
+- opaque claim-token digest (never persist or log the raw token);
+- lifecycle state distinguishing pending, accepted, rejected, released, and reconciliation-required;
+- lease expiry and creation/update timestamps;
+- uniqueness on the tenant/source/event identity;
+- indexes supporting expiry scans and reconciliation.
+
+A separate durable reconciliation/dead-letter record may be required if lifecycle history cannot be represented safely in the claim row. Avoid duplicating audit authority: accepted/rejected event audit remains owned by the existing canonical audit service once identified. Do not create a competing audit log.
+
+## 4. Atomicity requirements
+
+The production adapter must prove, through database-backed concurrency tests:
+1. Only one concurrent claimant wins for a tenant/source/event tuple.
+2. A release succeeds only when the supplied token matches the active, uncommitted claim.
+3. A stale token cannot release a newer lease.
+4. Accepted/rejected finalization and claim state transition cannot produce a replay window.
+5. Expired claims enter a recoverable state without silently permitting duplicate processing.
+6. Audit-append success followed by ATTENTION failure enters durable reconciliation; it must not be treated as a fresh event.
+7. Database errors fail closed and do not disclose SQL, connection strings, or provider internals.
+
+The implementation must select and document a transaction strategy supported by the installed Neon driver/runtime. Do not assume multi-statement atomicity from independent HTTP queries.
+
+## 5. Security and governance gates
+
+Before implementation:
+- Identify the canonical audit append service and its idempotency contract.
+- Confirm the intended Neon project/database and least-privilege runtime role through approved configuration metadata; never request or print secrets.
+- Confirm schema migration ownership and rollback procedure.
+- Confirm whether production authentication and tenant isolation are active. Existing repository documentation says the MVP was not yet production-ready for multi-user use; this must be reconciled before any production event ingress.
+- Obtain WARP GATE authorization for protected database writes and any production activation.
+
+## 6. Explicit non-goals
+
+This record does not:
+- apply a migration or connect to a live database;
+- create a second audit system, event broker, or replay engine;
+- enable live event sources;
+- grant WARP GATE capabilities or action execution authority;
+- authorize PR merge, production deployment, or production data mutation.
+
+## 7. Exit criteria for J2.2 GREEN
+
+J2.2 can be marked GREEN only after the adapter and migration are implemented on the branch, code review is complete, database-backed concurrency/recovery tests pass against an isolated test database, CI passes on the resulting commit, and security review verifies the audit and tenant boundaries. Production remains a separate authorization gate.
