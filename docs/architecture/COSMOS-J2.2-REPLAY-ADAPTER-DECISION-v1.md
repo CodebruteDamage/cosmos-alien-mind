@@ -47,6 +47,26 @@ The production adapter must prove, through database-backed concurrency tests:
 
 The implementation must select and document a transaction strategy supported by the installed Neon driver/runtime. Do not assume multi-statement atomicity from independent HTTP queries.
 
+
+## 4A. Neon driver transaction decision (verified)
+
+The branch's `lib/db.ts` creates its client with `neon(connectionString)` from `@neondatabase/serverless`. This is the HTTP query-function path, not a `Pool` or `Client` session.
+
+Neon's current official driver documentation distinguishes:
+- HTTP `sql.transaction([...])`: multiple predetermined queries in one non-interactive transaction.
+- WebSocket `Pool`/`Client`: session support and interactive transactions where application logic needs to inspect intermediate results before deciding the next query.
+
+Therefore:
+1. Do not implement claim/release as independent HTTP requests and assume they are atomic.
+2. Prefer a single PostgreSQL statement for each concurrency-critical compare-and-set transition where practical (unique constraint plus conditional `INSERT ... ON CONFLICT` / `UPDATE ... WHERE ... RETURNING` semantics must be proven by tests).
+3. Use HTTP `sql.transaction()` only when the complete query batch is known before execution and does not require application-side branching between statements.
+4. If the adapter genuinely requires interactive transaction control, explicitly evaluate a request-scoped WebSocket `Pool`/`Client` implementation and its Vercel runtime compatibility, lifecycle cleanup, and connection behavior before changing the shared database client.
+5. Verify the exact installed package version from the repository lockfile before coding. The package range alone is not an exact runtime-version guarantee.
+
+This resolves the transport question at the API-capability level; it does not prove the repository's exact installed driver version, deployed runtime behavior, database isolation behavior, or a correct replay algorithm.
+
+Official reference: https://neon.com/docs/serverless/serverless-driver
+
 ## 5. Security and governance gates
 
 Before implementation:
