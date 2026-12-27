@@ -17,6 +17,7 @@ on:
       - "tests/swarm/**"
       - "package.json"
       - "tsconfig.json"
+      - "eslint.config.mjs"
       - ".github/workflows/swarm-foundation.yml"
 
 permissions:
