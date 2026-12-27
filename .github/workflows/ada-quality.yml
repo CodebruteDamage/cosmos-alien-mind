@@ -2,7 +2,7 @@ name: ADA foundation quality
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/cosmos-swarm-agent-registry]
   push:
     branches: [feat/ada-flagship-foundation]
 
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   quality:
-    name: Typecheck, lint, and build
+    name: Swarm tests, typecheck, lint, and build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -22,6 +22,8 @@ jobs:
           node-version: "22.18.0"
       - name: Install dependencies
         run: npm install
+      - name: Swarm registry tests
+        run: npm test
       - name: TypeScript typecheck
         run: npx tsc --noEmit
       - name: Lint
