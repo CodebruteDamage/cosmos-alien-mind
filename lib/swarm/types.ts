@@ -17,3 +17,9 @@ export interface RegisterAgentInput {
   capabilities: readonly string[];
   status?: AgentStatus;
 }
+
+export interface AgentStore {
+  register(input: RegisterAgentInput): Promise<AgentDefinition>;
+  get(id: string): Promise<AgentDefinition | undefined>;
+  list(): Promise<AgentDefinition[]>;
+}
