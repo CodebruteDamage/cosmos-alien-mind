@@ -14,6 +14,7 @@ export interface OsboPlanError { code: "INVALID_CAMPAIGN" | "DUPLICATE_TASK" | "
 /** A scheduling candidate only; this is never an execution or authorization grant. */
 export interface OsboReadyTask { task: OsboTask; schedulingEligible: boolean; blockedReason?: string; }
 const PROTECTED = new Set<OsboOperation>(["database_migration", "protected_merge", "production_deploy"]);
+const VALID_STATES = new Set<OsboTaskState>(["pending", "running", "passed", "failed", "blocked", "skipped"]);
 export function validateOsboPlan(plan: OsboPlan): OsboPlanError[] {
   const errors: OsboPlanError[] = [];
   if (!plan || typeof plan.campaignId !== "string" || !plan.campaignId.trim() || !Array.isArray(plan.tasks) || plan.tasks.length === 0) {
@@ -39,8 +40,23 @@ export function validateOsboPlan(plan: OsboPlan): OsboPlanError[] {
   for (const task of plan.tasks) if (task && typeof task.id === "string" && visit(task.id)) { errors.push({ code: "DEPENDENCY_CYCLE", message: "Campaign dependency graph contains a cycle." }); break; }
   return errors;
 }
+function validRecords(plan: OsboPlan, records: OsboTaskRecord[]): boolean {
+  if (!Array.isArray(records)) return false;
+  const taskIds = new Set(plan.tasks.map(t => t.id));
+  const seen = new Set<string>();
+  return records.every(record =>
+    !!record &&
+    typeof record.id === "string" &&
+    taskIds.has(record.id) &&
+    !seen.has(record.id) &&
+    (seen.add(record.id), true) &&
+    VALID_STATES.has(record.state) &&
+    Array.isArray(record.evidenceRefs) &&
+    record.evidenceRefs.every(ref => typeof ref === "string" && ref.trim().length > 0)
+  );
+}
 export function getOsboReadyTasks(plan: OsboPlan, records: OsboTaskRecord[]): OsboReadyTask[] {
-  if (validateOsboPlan(plan).length || !Array.isArray(records)) return [];
+  if (validateOsboPlan(plan).length || !validRecords(plan, records)) return [];
   const state = new Map(records.map(r => [r.id, r.state]));
   return plan.tasks.filter(t => (state.get(t.id) ?? "pending") === "pending")
     .filter(t => t.dependencies.every(dep => state.get(dep) === "passed"))
@@ -49,7 +65,7 @@ export function getOsboReadyTasks(plan: OsboPlan, records: OsboTaskRecord[]): Os
       : { task, schedulingEligible: true });
 }
 export function isOsboCampaignEvidenceComplete(plan: OsboPlan, records: OsboTaskRecord[]): boolean {
-  if (validateOsboPlan(plan).length || !Array.isArray(records)) return false;
+  if (validateOsboPlan(plan).length || !validRecords(plan, records)) return false;
   const byId = new Map(records.map(r => [r.id, r]));
-  return plan.tasks.every(t => { const r = byId.get(t.id); return r?.state === "passed" && Array.isArray(r.evidenceRefs) && r.evidenceRefs.length > 0; });
+  return plan.tasks.every(t => { const r = byId.get(t.id); return r?.state === "passed" && r.evidenceRefs.length > 0; });
 }
