@@ -15,3 +15,15 @@ test("rejects records for unknown tasks", () => assert.deepEqual(getOsboReadyTas
 test("rejects malformed task record evidence", () => assert.deepEqual(getOsboReadyTasks(plan, [{ id: "prescan", state: "passed", evidenceRefs: [" "] }]), []));
 test("requires evidence for every passed task", () => { const records = plan.tasks.map(t => ({ id: t.id, state: "passed", evidenceRefs: ["evidence:" + t.id] })); assert.equal(isOsboCampaignEvidenceComplete(plan, records), true); records[2].evidenceRefs = []; assert.equal(isOsboCampaignEvidenceComplete(plan, records), false); });
 test("rejects malformed campaign input", () => assert.ok(validateOsboPlan(null).some(x => x.code === "INVALID_CAMPAIGN")));
+import { createOsboGreenIntegrationPlan } from "../lib/cosmos/osbo-campaign.ts";
+test("canonical GREEN integration campaign is one valid dependency graph", () => {
+  const campaign = createOsboGreenIntegrationPlan();
+  assert.equal(campaign.campaignId, "COSMOS-GREEN-INTEGRATION-OSBO-001");
+  assert.equal(campaign.tasks.length, 10);
+  assert.deepEqual(validateOsboPlan(campaign), []);
+  assert.equal(new Set(campaign.tasks.map(t => t.id)).size, 10);
+});
+test("campaign does not silently authorize protected operations", () => {
+  const campaign = createOsboGreenIntegrationPlan();
+  assert.equal(campaign.tasks.some(t => ["database_migration", "protected_merge", "production_deploy"].includes(t.operation)), false);
+});
