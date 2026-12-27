@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateOsboPlan, getOsboReadyTasks, isOsboCampaignEvidenceComplete } from "../lib/cosmos/osbo-campaign.ts";
+const task = (id, dependencies = [], operation = "inspect") => ({ id, title: id, dependencies, operation, risk: operation === "inspect" ? "read_only" : "high_impact", acceptanceCriteria: ["observable result verified"] });
+const plan = { campaignId: "OSBO-TEST-001", tasks: [task("prescan"), task("identity", ["prescan"], "local_test"), task("migration", ["identity"], "database_migration"), task("verify", ["migration"], "local_test")] };
+test("validates dependency graph", () => assert.deepEqual(validateOsboPlan(plan), []));
+test("rejects duplicate task IDs", () => assert.ok(validateOsboPlan({ campaignId: "x", tasks: [task("a"), task("a")] }).some(x => x.code === "DUPLICATE_TASK")));
+test("rejects unknown dependencies", () => assert.ok(validateOsboPlan({ campaignId: "x", tasks: [task("a", ["missing"])] }).some(x => x.code === "UNKNOWN_DEPENDENCY")));
+test("rejects dependency cycles", () => assert.ok(validateOsboPlan({ campaignId: "x", tasks: [task("a", ["b"]), task("b", ["a"])] }).some(x => x.code === "DEPENDENCY_CYCLE")));
+test("returns only tasks whose dependencies passed", () => { const ready = getOsboReadyTasks(plan, [{ id: "prescan", state: "passed", evidenceRefs: ["ev:1"] }], {}, 1000); assert.deepEqual(ready.map(x => x.task.id), ["identity"]); });
+test("blocks protected migration without an operation-specific grant", () => { const records = [{ id: "prescan", state: "passed", evidenceRefs: ["e1"] }, { id: "identity", state: "passed", evidenceRefs: ["e2"] }]; const ready = getOsboReadyTasks(plan, records, {}, 1000); assert.equal(ready[0].task.id, "migration"); assert.equal(ready[0].dispatchable, false); });
+test("allows protected task with current authorization", () => { const records = [{ id: "prescan", state: "passed", evidenceRefs: ["e1"] }, { id: "identity", state: "passed", evidenceRefs: ["e2"] }]; const auth = { database_migration: { allowed: true, authorizationId: "wg-123", expiresAt: "1970-01-01T00:01:00.000Z" } }; assert.equal(getOsboReadyTasks(plan, records, auth, 1000)[0].dispatchable, true); });
+test("rejects expired authorization", () => { const records = [{ id: "prescan", state: "passed", evidenceRefs: ["e1"] }, { id: "identity", state: "passed", evidenceRefs: ["e2"] }]; const auth = { database_migration: { allowed: true, authorizationId: "wg-123", expiresAt: "1970-01-01T00:00:00.500Z" } }; assert.equal(getOsboReadyTasks(plan, records, auth, 1000)[0].dispatchable, false); });
+test("requires evidence for every passed task", () => { const records = plan.tasks.map(t => ({ id: t.id, state: "passed", evidenceRefs: ["evidence:" + t.id] })); assert.equal(isOsboCampaignEvidenceComplete(plan, records), true); records[2].evidenceRefs = []; assert.equal(isOsboCampaignEvidenceComplete(plan, records), false); });
