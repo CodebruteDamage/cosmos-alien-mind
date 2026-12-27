@@ -35,11 +35,11 @@ Campaign ID: COSMOS-GREEN-INTEGRATION-OSBO-001
 
 ## Orchestration contract
 
-The implementation in lib/cosmos/osbo-campaign.ts validates the dependency graph and identifies ready work. It does not mutate state or dispatch tasks. Callers must persist lifecycle transitions through the existing Task Ledger, resolve ownership through Task Ownership, obtain task- and operation-specific WARP GATE grants before protected work, and record evidence through the existing evidence system.
+The implementation validates dependency graphs and identifies scheduling candidates. It does not mutate state, authorize, persist or dispatch tasks. Callers must persist lifecycle transitions through the existing Task Ledger and resolve ownership through Task Ownership.
 
-A task is ready only when every dependency is passed. Failed, blocked, running, skipped or absent dependencies do not satisfy the dependency gate.
+A task is a scheduling candidate only when every dependency is passed. Failed, blocked, running, skipped or absent dependencies do not satisfy the dependency gate. Scheduling eligibility is not execution permission.
 
-Protected operations are database migrations, protected merges and production deployments. Each requires its own current authorization. Approval for one operation is not reusable for another.
+The planner deliberately cannot accept authorization objects. Protected operations (database migrations, protected merges and production deployments) always remain blocked at this layer. A trusted execution host must independently verify the exact operation-, task-, actor-, tenant-, scope- and parameter-bound WARP GATE grant immediately before execution, including issuer/signature, expiry, revocation and replay controls. Approval for one operation is not reusable for another.
 
 ## State and recovery
 
@@ -57,8 +57,8 @@ The planner is stateless. Durable campaign state remains in the existing Task Le
 - [ ] Dependency graph has no duplicate IDs, unknown dependencies or cycles.
 - [ ] Every task has observable acceptance criteria.
 - [ ] Existing task lifecycle and persistence remain authoritative.
-- [ ] WARP GATE grants are verified by the trusted host; client/model input cannot provide grants.
-- [ ] Protected operations require separate operation-specific grants.
+- [ ] Client/model input cannot provide authorization grants.
+- [ ] Protected operations require separate trusted-host authorization.
 - [ ] Tenant isolation and least-privilege database role are tested in the intended non-production environment.
 - [ ] Replay prevention is proven against the actual database adapter, not only an in-memory fake.
 - [ ] Every passed task has evidence references and source commit/version.
