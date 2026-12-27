@@ -51,11 +51,19 @@ export type TrustedEventIngressPorts = {
     envelope: TrustedEventEnvelopeV1;
     principal: AuthenticatedPrincipal;
   }): Promise<TrustedEventSourceIdentity | null>;
+  /** Atomically claims an event and returns an opaque lease token, or null for a replay. */
   claimEvent(input: {
     tenantId: string;
     sourceId: string;
     eventId: string;
-  }): Promise<boolean>;
+  }): Promise<string | null>;
+  /** Releases only the matching uncommitted claim; host must compare the opaque token atomically. */
+  releaseEventClaim(input: {
+    tenantId: string;
+    sourceId: string;
+    eventId: string;
+    claimToken: string;
+  }): Promise<void>;
   purify(input: {
     envelope: TrustedEventEnvelopeV1;
     principal: AuthenticatedPrincipal;
@@ -128,9 +136,9 @@ export async function ingestTrustedEvent(
     return rejected("UNTRUSTED_SOURCE_OR_SCOPE", correlationId);
   }
 
-  let claimed: boolean;
+  let claimToken: string | null;
   try {
-    claimed = await ports.claimEvent({
+    claimToken = await ports.claimEvent({
       tenantId: input.principal.tenantId,
       sourceId: source.sourceId,
       eventId: envelope.eventId,
@@ -138,13 +146,28 @@ export async function ingestTrustedEvent(
   } catch {
     return rejected("REPLAY_GUARD_UNAVAILABLE", correlationId);
   }
-  if (!claimed) return rejected("DUPLICATE_OR_REPLAYED_EVENT", correlationId);
+  if (!claimToken) return rejected("DUPLICATE_OR_REPLAYED_EVENT", correlationId);
+
+  const releaseUncommittedClaim = async (): Promise<boolean> => {
+    try {
+      await ports.releaseEventClaim({
+        tenantId: input.principal.tenantId,
+        sourceId: source.sourceId,
+        eventId: envelope.eventId,
+        claimToken: claimToken!,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   let purified: PurifyEventResult;
   try {
     purified = await ports.purify({ envelope, principal: input.principal });
   } catch {
-    return rejected("PURIFY_UNAVAILABLE", correlationId);
+    const released = await releaseUncommittedClaim();
+    return rejected(released ? "PURIFY_UNAVAILABLE" : "PURIFY_UNAVAILABLE_CLAIM_RECOVERY_FAILED", correlationId);
   }
   if (!purified.ok) {
     try {
@@ -161,7 +184,8 @@ export async function ingestTrustedEvent(
         correlationId,
       });
     } catch {
-      return rejected("AUDIT_UNAVAILABLE", correlationId);
+      const released = await releaseUncommittedClaim();
+      return rejected(released ? "AUDIT_UNAVAILABLE" : "AUDIT_UNAVAILABLE_CLAIM_RECOVERY_FAILED", correlationId);
     }
     return rejected("PURIFY_BLOCKED", correlationId);
   }
@@ -181,7 +205,8 @@ export async function ingestTrustedEvent(
       correlationId,
     });
   } catch {
-    return rejected("AUDIT_UNAVAILABLE", correlationId);
+    const released = await releaseUncommittedClaim();
+    return rejected(released ? "AUDIT_UNAVAILABLE" : "AUDIT_UNAVAILABLE_CLAIM_RECOVERY_FAILED", correlationId);
   }
 
   try {
