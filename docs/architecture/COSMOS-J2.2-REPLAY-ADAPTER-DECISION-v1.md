@@ -117,3 +117,25 @@ A recursive inventory of the exact J2.2 head was filtered for audit, evidence, e
 **Audit-owner finding:** The canonical trusted-event audit owner remains unidentified. This is a hard J2.2 implementation dependency, not a reason to create a second audit log. The next implementation step is blocked until the owner and its append/idempotency contract are explicitly established in the architecture.
 
 This inventory is based on the committed branch tree and inspected migration/source contents; it does not establish what may exist in an external service or an uninspected database environment.
+
+
+## 2C. Cross-repository B06 evidence foundation — verified boundary
+
+The P4.4 assessment points to the private repository `CodebruteDamage/cosmos-cyber-sec-ops` and its B06 evidence foundation. The linked repository and pull requests were inspected directly:
+
+- B06 PR #4, `B06 — Evidence Engine + State Engine Foundation`, describes tenant-scoped SQLite execution state, append-only evidence records, content hashes, and a per-tenant hash chain. Its stated limits are single-node reference persistence, no distributed leases/queues, no external immutable audit anchoring, and no production integration. PR #4 remains open and unmerged in the inspected state.
+- B06 PR #7, `B06: Canonical evidence correlation and trusted provenance boundary`, adds correlation metadata and a trusted-host `append_verified` ingestion path. Its stated validation is 56 Python unit tests and compileall; verifier tests use test doubles. It explicitly leaves real signature verification, issuer/key management, source authentication, revocation, replay prevention, and atomicity between receipt verification and SQLite persistence to the host. PR #7 remains open and unmerged in the inspected state.
+- The P4.4 assessment identifies an authenticated service/transport from the TypeScript workflow runtime to the B06 store as a required integration step, and says no P4 evidence adapter has been implemented.
+
+**Refined ownership conclusion:** B06 is the identified canonical evidence persistence foundation for the P4 integration. It is not yet a production-qualified distributed audit service, and the available contracts do not establish that its evidence append operation is the authoritative accepted/rejected trusted-event audit sink required by J2.2. The TypeScript B06 adapter remains an injected port, not a deployed transport. Do not implement a duplicate evidence store in JARVIS, and do not silently treat B06 evidence append as trusted-event audit without an explicit cross-project contract decision.
+
+### Required cross-project resolution
+
+Before J2.2 adapter implementation, reconcile the following with B06/P4 owners:
+1. Whether accepted and rejected trusted-event decisions are to be represented as B06 evidence records, distinct event-audit records, or both, with explicit authority and correlation semantics.
+2. Authenticated, tenant-scoped TypeScript-to-B06 transport and service identity; no direct SQLite sharing across runtimes.
+3. Idempotency key and receipt contract binding tenant, source, event ID, correlation, decision, evidence references, and content digest.
+4. How replay-claim finalization and B06 append outcomes are reconciled across two persistence boundaries without a false exactly-once guarantee.
+5. Production-grade shared persistence, backup/restore, concurrency, immutable anchoring, and cryptographic verifier requirements before live ingress.
+
+Until those contracts are agreed and tested, J2.2 remains AMBER. This is a cross-project integration dependency, not permission to add a parallel audit/evidence engine.
