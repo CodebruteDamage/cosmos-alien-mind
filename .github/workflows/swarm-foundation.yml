@@ -1,0 +1,48 @@
+name: COSMOS Swarm Foundation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lib/swarm/**"
+      - "tests/swarm/**"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/swarm-foundation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "lib/swarm/**"
+      - "tests/swarm/**"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/swarm-foundation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Registry tests, typecheck, and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run registry tests
+        run: npm test
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
