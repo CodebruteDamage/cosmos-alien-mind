@@ -1,6 +1,7 @@
 import type { AdaActionKind, AdaPolicyDecision } from "./types";
 
 const APPROVAL_REQUIRED = new Set<AdaActionKind>([
+  "write_local",
   "network_write",
   "publish",
   "delete",
@@ -43,7 +44,7 @@ export function evaluateAdaAction(
   return {
     allowed: true,
     requiresHumanApproval: false,
-    risk: action === "write_local" ? "moderate" : "low",
-    reason: "The action is within the limited non-external policy set.",
+    risk: "low",
+    reason: "Read-only analysis is allowed by this limited policy primitive.",
   };
 }
