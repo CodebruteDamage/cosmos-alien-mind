@@ -46,3 +46,6 @@ Passing local tests is necessary but insufficient for Green Card. CI evidence, c
 
 ## Rollback
 The feature is additive and isolated under `lib/cosmaxx/engine-registry.ts`. Revert the isolated branch commit or remove the registry export and its tests/docs. No database schema, production configuration, deployment, or existing runtime adapter changes are required for rollback.
+
+
+Validation note: GitHub Actions is the authoritative CI evidence source for this isolated branch. No local execution or production integration is implied by this specification.
