@@ -1,0 +1,40 @@
+name: COSMAXX Autonomous Integration Validation
+
+on:
+  push:
+    branches:
+      - cosmaxx/autonomous-integration-framework-v1
+  pull_request:
+    branches:
+      - cosmaxx/phase-01-hardening-v1
+    paths:
+      - "lib/cosmaxx/**"
+      - "tests/cosmaxx/**"
+      - "docs/cosmaxx-autonomous-integration-v1.md"
+      - ".github/workflows/cosmaxx-autonomous-integration.yml"
+      - "package.json"
+      - "tsconfig.cosmaxx-tests.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: COSMAXX tests
+        run: npm run test:cosmaxx
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
