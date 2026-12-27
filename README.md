@@ -60,7 +60,8 @@ WARP GATE remains the authoritative governance layer. The included policy module
 
 Run:
 
-- `npm test`
+- `npm test` (Swarm registry suite from the base branch)
+- `node --experimental-strip-types --test tests/ada/policy.test.ts`
 - `npx tsc --noEmit`
 - `npm run lint`
 - `npm run build`
