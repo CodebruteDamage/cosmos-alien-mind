@@ -6,7 +6,6 @@ on:
       - "lib/skydive/**"
       - "tests/skydive.test.ts"
       - "package.json"
-      - "package-lock.json"
       - ".github/workflows/skydive-qualification.yml"
   push:
     branches:
@@ -16,7 +15,6 @@ on:
       - "lib/skydive/**"
       - "tests/skydive.test.ts"
       - "package.json"
-      - "package-lock.json"
       - ".github/workflows/skydive-qualification.yml"
   workflow_dispatch:
 permissions:
@@ -31,9 +29,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - name: Install locked dependencies
-        run: npm ci
+      - name: Install dependencies
+        run: npm install
       - name: Run SKYDIVE lifecycle and loadout qualification tests
         run: npm run test:skydive
       - name: Run repository lint
