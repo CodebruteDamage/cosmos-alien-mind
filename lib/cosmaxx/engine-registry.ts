@@ -70,7 +70,7 @@ export type LifecycleTransitionResult = {
 };
 
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
-const SEMVER_PATTERN = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/;
+const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 const ALLOWED_TRANSITIONS: Record<EngineLifecycleState, readonly EngineLifecycleState[]> = {
   DISCOVERED: ["QUALIFIED", "RETIRED"],
