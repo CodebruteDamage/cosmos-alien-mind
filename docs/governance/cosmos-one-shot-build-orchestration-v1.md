@@ -1,0 +1,74 @@
+# COSMOS One-Shot Build Orchestration (OSBO) v1.0
+
+Status: implementation increment; non-production; not a production activation grant.
+
+## Purpose
+
+OSBO coordinates one approved build campaign across existing COSMOS capabilities. It is not a new task ledger, execution engine, authorization authority, evidence store, benchmark implementation, or certification authority.
+
+Existing ownership remains authoritative:
+- Task Ledger: task lifecycle and persistence.
+- Task Ownership: owner/provider assignment.
+- CRAFT: blocker diagnosis and remediation routing.
+- WARP GATE: authorization authority.
+- Evidence Engine: evidence provenance and integrity.
+- METR: benchmark methodology and measurements.
+- CUGC: certification assessment.
+- Human Gate: final qualification decision.
+
+## Campaign
+
+Campaign ID: COSMOS-GREEN-INTEGRATION-OSBO-001
+
+| Order | Work package | Exit evidence |
+|---|---|---|
+| 00 | Repository and environment prescan | Commit, branch, dependency inventory and duplicate scan |
+| 01 | Trusted issuer and signing-key provisioning | Verified issuer, audience, key provenance, rotation and revocation process |
+| 02 | Identity and tenant binding | Authenticated actor, active membership, tenant context and role evidence |
+| 03 | Approval, revocation and audit integration | Authoritative approval lookup, revocation behavior and durable audit reference |
+| 04 | Replay store and persistence qualification | Isolated migration test, runtime-role test and atomic single-use proof |
+| 05 | Provider registry and dispatch binding | Attested provider and grant-bound dispatch proof |
+| 06 | GREEN Card lifecycle integration | Existing Task Ledger and CUGC contracts reused; no parallel registry |
+| 07 | Adversarial and recovery verification | Deny-path, expiry, replay, tenant-isolation, outage, retry and rollback results |
+| 08 | METR and CUGC assessment | Versioned measurements and evidence-backed assessment |
+| 09 | Human Gate | Consolidated GREEN / AMBER / RED / GREY decision |
+
+## Orchestration contract
+
+The implementation in lib/cosmos/osbo-campaign.ts validates the dependency graph and identifies ready work. It does not mutate state or dispatch tasks. Callers must persist lifecycle transitions through the existing Task Ledger, resolve ownership through Task Ownership, obtain task- and operation-specific WARP GATE grants before protected work, and record evidence through the existing evidence system.
+
+A task is ready only when every dependency is passed. Failed, blocked, running, skipped or absent dependencies do not satisfy the dependency gate.
+
+Protected operations are database migrations, protected merges and production deployments. Each requires its own current authorization. Approval for one operation is not reusable for another.
+
+## State and recovery
+
+The planner is stateless. Durable campaign state remains in the existing Task Ledger and event persistence. Resume from the last committed event/checkpoint; never replay a side effect without checking idempotency and current authorization.
+
+- Missing, denied, expired, revoked or mismatched authorization: block.
+- Execution failure: route diagnosis through CRAFT.
+- Verification failure: task remains non-passed until correction and re-verification.
+- Benchmark regression: block promotion.
+- Provider outage: fail closed; no local policy fallback.
+- Recovery: reconcile persisted state and obtain fresh authorization where required.
+
+## Acceptance criteria
+
+- [ ] Dependency graph has no duplicate IDs, unknown dependencies or cycles.
+- [ ] Every task has observable acceptance criteria.
+- [ ] Existing task lifecycle and persistence remain authoritative.
+- [ ] WARP GATE grants are verified by the trusted host; client/model input cannot provide grants.
+- [ ] Protected operations require separate operation-specific grants.
+- [ ] Tenant isolation and least-privilege database role are tested in the intended non-production environment.
+- [ ] Replay prevention is proven against the actual database adapter, not only an in-memory fake.
+- [ ] Every passed task has evidence references and source commit/version.
+- [ ] METR and CUGC claims are supported by reproducible results.
+- [ ] Human Gate records qualification; it does not silently authorize deployment.
+
+## External prerequisites
+
+This repository change does not provision the WARP GATE issuer, service credential, public key, key rotation/revocation service, approval authority, production database or provider attestations. These must be supplied and independently verified. No migration, protected merge or production deployment is performed by this change.
+
+## Implementation boundary
+
+This increment supplies a stateless orchestration planner and tests. It is not evidence that the complete GREEN integration campaign has executed. Full campaign qualification requires the external prerequisites and runtime integration tests listed above.
