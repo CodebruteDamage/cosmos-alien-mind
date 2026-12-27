@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS swarm_agents (
   id TEXT PRIMARY KEY CHECK (id ~ '^[a-z][a-z0-9-]{1,62}$'),
   name TEXT NOT NULL CHECK (length(trim(name)) > 0),
-  version TEXT NOT NULL CHECK (version ~ '^[0-9]+\\.[0-9]+\\.[0-9]+$'),
+  version TEXT NOT NULL CHECK (version ~ '^[0-9]+[.][0-9]+[.][0-9]+$'),
   description TEXT NOT NULL CHECK (length(trim(description)) > 0),
   capabilities JSONB NOT NULL CHECK (jsonb_typeof(capabilities) = 'array' AND jsonb_array_length(capabilities) > 0),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
