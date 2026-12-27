@@ -39,7 +39,11 @@ function transition(
   mission: MissionRecord,
   next: MissionStatus,
   context: TransitionContext,
+  allowAuthorizationTransition = false,
 ): MissionRecord {
+  if (next === "authorized" && !allowAuthorizationTransition) {
+    throw new Error("Authorization transition is reserved for a WARP GATE decision");
+  }
   if (TERMINAL.includes(mission.status)) {
     throw new Error(`Mission is terminal: ${mission.status}`);
   }
@@ -125,7 +129,7 @@ export function recordAuthorization(
   if (decision.expiresAt && Date.parse(decision.expiresAt) <= Date.parse(timestamp(context.at))) {
     throw new Error("Authorization is already expired");
   }
-  const authorized = transition(mission, "authorized", context);
+  const authorized = transition(mission, "authorized", context, true);
   return { ...authorized, authorization: decision };
 }
 
