@@ -8,7 +8,7 @@
 
 The JARVIS branch already contains a Neon Postgres server-side client in `lib/db.ts`. It uses `@neondatabase/serverless` and selects `COSMOS_RUNTIME_DATABASE_URL` for production runtime access. The existing SQL schema is `db/schema.sql`.
 
-The current schema defines `conversations` and `messages`; it does not define a trusted-event replay/claim table. No existing replay adapter or durable dead-letter/reconciliation store was found in the inspected files.
+The repository contains a Neon-backed WARP GATE grant/nonce replay store (`lib/cosmos/warp-gate-neon-replay-store.ts`) and its dedicated migration (`db/migrations/20261220_004_warp_gate_grant_replay_protection.sql`). This protects single-use signed authorization grants; it is not a trusted-event ingress claim adapter and must not be repurposed as one. No trusted-event replay/claim table or durable trusted-event reconciliation store was found in the inspected files. The base `db/schema.sql` defines conversations/messages only; additional schema objects are introduced through additive migrations.
 
 Relevant existing contracts:
 - `lib/db.ts`: canonical server-side Neon client and runtime environment-variable boundary.
@@ -21,6 +21,19 @@ Relevant existing contracts:
 Use the repository's existing Neon Postgres service as the **candidate canonical persistence backend** for J2.2. Do not introduce another database, replay engine, broker, or persistence client.
 
 This is a backend-selection decision, not authorization to write to a database. The adapter must use the existing server-only database access boundary and must not expose database credentials or add a public unauthenticated endpoint.
+
+
+## 2A. Existing persistence patterns and canonical-service boundary
+
+Further branch inspection found existing Neon-backed stores:
+- `lib/continuity/neon-store.ts` uses `getSql().transaction([...])` for fixed, predetermined query batches, with tenant/subject session settings and database-enforced constraints.
+- `lib/neural-link/neon-store.ts` uses the same transaction pattern for memory capture and retrieval.
+- `lib/cosmos/warp-gate-neon-replay-store.ts` delegates atomic single-use grant consumption to the database function `cosmos_consume_warp_gate_grant`; its scope is signed WARP GATE grant/nonce replay protection, not trusted-event replay claims.
+- `lib/canonical-evidence-adapter.ts` defines a B06 `append_verified` host port, but explicitly provides only an interface. It is not a concrete transport or audit append service.
+
+**Decision refinement:** J2.2 should follow the established server-side Neon access boundary and fixed-batch transaction pattern where applicable, but create a separate trusted-event claim contract. Do not reuse the WARP GATE grant replay function/table because its identity, lifecycle, and authorization semantics differ.
+
+**Unresolved blocker:** The inspected branch does not expose a concrete canonical audit append service for the `appendAudit` port in trusted-event ingress. B06 evidence append is a separate evidence capability and must not be silently treated as the trusted-event audit authority. Identify the canonical audit owner and contract before implementing the ingress adapter.
 
 ## 3. Required additive persistence contract
 
