@@ -1,0 +1,40 @@
+name: COSMOS SKYDIVE Qualification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lib/skydive/**"
+      - "tests/skydive.test.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/skydive-qualification.yml"
+  push:
+    branches: ["feature/cosmos-skydive-lifecycle-v1"]
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    name: Lifecycle, lint, and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run SKYDIVE lifecycle qualification tests
+        run: npm run test:skydive
+      - name: Run repository lint
+        run: npm run lint
+      - name: Build Next.js application
+        run: npm run build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/cosmos_ci
