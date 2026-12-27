@@ -101,3 +101,19 @@ This record does not:
 ## 7. Exit criteria for J2.2 GREEN
 
 J2.2 can be marked GREEN only after the adapter and migration are implemented on the branch, code review is complete, database-backed concurrency/recovery tests pass against an isolated test database, CI passes on the resulting commit, and security review verifies the audit and tenant boundaries. Production remains a separate authorization gate.
+
+
+## 2B. Audit-owner inventory (branch-wide tree review)
+
+A recursive inventory of the exact J2.2 head was filtered for audit, evidence, event, identity, authentication, and purification paths. The relevant persisted event/evidence structures are purpose-bound:
+
+- `cosmos_task_events` in `db/migrations/20261128_003_cosmos_governed_task_runtime.sql` records task state transitions and is linked to `cosmos_tasks`.
+- `cosmos_warp_gate_decisions` in the same migration records authorization decisions and grant references; it is not a general event audit sink.
+- `cosmos_neural_memory_events`, `cosmos_session_continuity_events`, and `cosmos_purification_scans` in `db/migrations/20261226_005_neural_link_continuity_purification.sql` record memory, session, and purification lifecycle evidence respectively.
+- These tables have append-only protections and tenant/subject scoping, but their schemas and ownership are specific to their respective domains. Reusing any of them for trusted-event ingress audit would conflate distinct record types and lifecycle contracts.
+- `lib/canonical-evidence-adapter.ts` delegates to an injected B06 `appendVerified` port. Its source explicitly states that the port is only an interface and is not a concrete transport or verifier.
+- The branch tree contains the trusted-event ingress interface and tests, but no concrete trusted-event audit append implementation, audit service client, or dedicated trusted-event audit table was identified.
+
+**Audit-owner finding:** The canonical trusted-event audit owner remains unidentified. This is a hard J2.2 implementation dependency, not a reason to create a second audit log. The next implementation step is blocked until the owner and its append/idempotency contract are explicitly established in the architecture.
+
+This inventory is based on the committed branch tree and inspected migration/source contents; it does not establish what may exist in an external service or an uninspected database environment.
