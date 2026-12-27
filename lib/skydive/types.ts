@@ -115,7 +115,7 @@ export interface ScopeFindingInput {
   id: string;
   description: string;
   proposedTarget?: string;
-  disposition: ScopeDisposition;
+  disposition: Exclude<ScopeDisposition, "in_scope">;
   closureReason: string;
   followUp?: string;
 }
