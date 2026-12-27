@@ -1,5 +1,4 @@
 name: COSMOS SKYDIVE Qualification
-
 on:
   pull_request:
     branches: [main]
@@ -10,26 +9,32 @@ on:
       - "package-lock.json"
       - ".github/workflows/skydive-qualification.yml"
   push:
-    branches: ["feature/cosmos-skydive-lifecycle-v1"]
-
+    branches:
+      - "feature/cosmos-skydive-lifecycle-v1"
+      - "feature/cosmos-reusable-lifecycle-loadout-v1"
+    paths:
+      - "lib/skydive/**"
+      - "tests/skydive.test.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/skydive-qualification.yml"
+  workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
   qualify:
     name: Lifecycle, lint, and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout isolated branch
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install locked dependencies
-        run: npm install
-      - name: Run SKYDIVE lifecycle qualification tests
+        run: npm ci
+      - name: Run SKYDIVE lifecycle and loadout qualification tests
         run: npm run test:skydive
       - name: Run repository lint
         run: npm run lint
