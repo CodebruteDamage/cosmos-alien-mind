@@ -26,7 +26,8 @@ const envelope = (overrides: Record<string, unknown> = {}) => ({
 function ports(overrides: Partial<TrustedEventIngressPorts> = {}): TrustedEventIngressPorts {
   return {
     verifySource: async () => ({ sourceId: "connector-1", tenantId: "tenant-1", subjectId: "user-1" }),
-    claimEvent: async () => true,
+    claimEvent: async () => "lease-test-token",
+    releaseEventClaim: async () => undefined,
     purify: async () => ({ ok: true, attentionSignal: signal, evidenceRefs: ["evidence://purify/1"] }),
     appendAudit: async () => undefined,
     ...overrides,
@@ -62,7 +63,7 @@ test("rejects an untrusted or mismatched source", async () => {
 });
 
 test("rejects duplicate or replayed events", async () => {
-  const result = await call(envelope(), ports({ claimEvent: async () => false }));
+  const result = await call(envelope(), ports({ claimEvent: async () => null }));
   assert.deepEqual(result, { ok: false, reason: "DUPLICATE_OR_REPLAYED_EVENT", correlationId: "trace-1" });
 });
 
@@ -81,6 +82,41 @@ test("fails closed when source verification, replay protection, PURIFY or audit 
   assert.equal((await call(envelope(), ports({ claimEvent: async () => { throw new Error("offline"); } }))).ok, false);
   assert.equal((await call(envelope(), ports({ purify: async () => { throw new Error("offline"); } }))).ok, false);
   assert.equal((await call(envelope(), ports({ appendAudit: async () => { throw new Error("offline"); } }))).ok, false);
+});
+
+
+test("releases an uncommitted replay claim when PURIFY is temporarily unavailable", async () => {
+  let released = 0;
+  const result = await call(envelope(), ports({
+    purify: async () => { throw new Error("temporary outage"); },
+    releaseEventClaim: async (input) => {
+      assert.equal(input.claimToken, "lease-test-token");
+      assert.equal(input.eventId, "evt-1");
+      released++;
+    },
+  }));
+  assert.deepEqual(result, { ok: false, reason: "PURIFY_UNAVAILABLE", correlationId: "trace-1" });
+  assert.equal(released, 1);
+});
+
+test("releases an uncommitted replay claim when audit append fails", async () => {
+  let released = 0;
+  const result = await call(envelope(), ports({
+    appendAudit: async () => { throw new Error("temporary audit outage"); },
+    releaseEventClaim: async () => { released++; },
+  }));
+  assert.deepEqual(result, { ok: false, reason: "AUDIT_UNAVAILABLE", correlationId: "trace-1" });
+  assert.equal(released, 1);
+});
+
+test("reports failed claim recovery distinctly without accepting the event", async () => {
+  const result = await call(envelope(), ports({
+    purify: async () => { throw new Error("temporary outage"); },
+    releaseEventClaim: async () => { throw new Error("lease store unavailable"); },
+  }));
+  assert.deepEqual(result, {
+    ok: false, reason: "PURIFY_UNAVAILABLE_CLAIM_RECOVERY_FAILED", correlationId: "trace-1",
+  });
 });
 
 test("preserves non-authorizing WARP GATE governance", async () => {
