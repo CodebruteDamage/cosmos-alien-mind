@@ -6,14 +6,25 @@ on:
   push:
     branches: [feat/ada-flagship-foundation]
 
+permissions:
+  contents: read
+
 jobs:
   quality:
+    name: Typecheck, lint, and build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm install
-      - run: npm run lint
-      - run: npm run build
+          node-version: "22.18.0"
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
