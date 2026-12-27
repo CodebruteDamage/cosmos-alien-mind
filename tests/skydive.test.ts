@@ -67,8 +67,7 @@ test("mission follows the governed happy path and closes only with verification 
 
 test("execution is blocked without an approved WARP GATE decision", () => {
   const m = toAuthorization(mission());
-  const approved = advanceMission(m, "authorized", { actor: "test", reason: "simulate invalid bypass" });
-  assert.throws(() => startExecution(approved, { actor: "test", reason: "attempt" }), /no approved WARP GATE/);
+  assert.throws(() => advanceMission(m, "authorized", { actor: "test", reason: "simulate invalid bypass" }), /reserved for a WARP GATE decision/);
 });
 
 test("successful closure is blocked without verification evidence", () => {
