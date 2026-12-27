@@ -69,3 +69,27 @@ export function isOsboCampaignEvidenceComplete(plan: OsboPlan, records: OsboTask
   const byId = new Map(records.map(r => [r.id, r]));
   return plan.tasks.every(t => { const r = byId.get(t.id); return r?.state === "passed" && r.evidenceRefs.length > 0; });
 }
+
+/**
+ * Canonical campaign definition. This is a plan only: it does not provision
+ * external services, run migrations, merge code, or deploy production.
+ */
+export function createOsboGreenIntegrationPlan(): OsboPlan {
+  const task = (id: string, title: string, dependencies: string[], operation: OsboOperation, risk: OsboRisk, acceptanceCriteria: string[]): OsboTask =>
+    ({ id, title, dependencies, operation, risk, acceptanceCriteria });
+  return {
+    campaignId: "COSMOS-GREEN-INTEGRATION-OSBO-001",
+    tasks: [
+      task("P00-PRESCAN", "Repository and environment prescan", [], "inspect", "read_only", ["Commit and branch baseline recorded", "Existing engines and registries reconciled", "No duplicate lifecycle or evidence authority introduced"]),
+      task("P01-ISSUER", "Trusted WARP GATE issuer and key provisioning", ["P00-PRESCAN"], "inspect", "read_only", ["Issuer, audience, key provenance and revocation evidence verified"]),
+      task("P02-IDENTITY", "Identity and tenant binding", ["P01-ISSUER"], "local_test", "read_only", ["Actor and tenant derive from verified identity and membership", "Tenant isolation tests pass"]),
+      task("P03-APPROVAL", "Approval, revocation and audit integration", ["P02-IDENTITY"], "local_test", "read_only", ["Approval and revocation paths are verified", "Durable audit references are traceable"]),
+      task("P04-PERSISTENCE", "Persistence and recovery qualification", ["P03-APPROVAL"], "local_test", "read_only", ["Task lifecycle persists atomically", "Replay prevention and recovery are verified"]),
+      task("P05-DISPATCH", "Provider registry and authorization-bound dispatch", ["P04-PERSISTENCE"], "local_test", "read_only", ["Provider identity is attested", "Dispatch revalidates task-bound authorization at execution time"]),
+      task("P06-GREEN", "GREEN Card lifecycle integration", ["P05-DISPATCH"], "local_test", "read_only", ["Existing Task Ledger and CUGC remain authoritative", "GREEN requires implementation and validation evidence"]),
+      task("P07-ADVERSARIAL", "Adversarial and recovery verification", ["P06-GREEN"], "local_test", "read_only", ["Expiry, replay, mismatch, denial and tenant-isolation cases pass", "Failure and rollback behavior is documented"]),
+      task("P08-CERTIFICATION", "METR and CUGC assessment", ["P07-ADVERSARIAL"], "local_test", "read_only", ["METR results are reproducible and scoped", "CUGC assessment references evidence and residual risks"]),
+      task("P09-HUMAN-GATE", "Final Human Gate", ["P08-CERTIFICATION"], "inspect", "read_only", ["Consolidated GREEN, AMBER, RED or GREY decision recorded", "Deployment authorization remains separate"])
+    ]
+  };
+}
