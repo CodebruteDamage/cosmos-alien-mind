@@ -139,3 +139,28 @@ Before J2.2 adapter implementation, reconcile the following with B06/P4 owners:
 5. Production-grade shared persistence, backup/restore, concurrency, immutable anchoring, and cryptographic verifier requirements before live ingress.
 
 Until those contracts are agreed and tested, J2.2 remains AMBER. This is a cross-project integration dependency, not permission to add a parallel audit/evidence engine.
+
+
+## 2D. Contract-level compatibility review (exact source inspection)
+
+The JARVIS ingress and B06 APIs were compared at source level on the inspected branch heads. They are **not directly wire-compatible**:
+
+1. JARVIS TrustedEventIngressPorts.appendAudit supplies an accepted/rejected decision, reason, tenant/subject/source/event IDs, digest, evidence references, event time, and correlation ID. It does not supply an execution ID, raw evidence content bytes, source revision, task ID, workflow ID, or step ID.
+2. B06 EvidenceStore.append_verified requires an existing tenant-scoped execution ID, source revision, content bytes, claim, evidence type, and optional-but-all-or-none correlation tuple (correlation_id, task_id, workflow_id, step_id). Its storage path checks that the referenced execution exists for the tenant.
+3. B06's trusted provenance verifier binds a receipt to tenant, execution, source, source revision, SHA-256 content digest, and correlation fields. It does not accept JARVIS's event-decision tuple as a substitute for those bindings.
+4. JARVIS lib/canonical-evidence-adapter.ts is a typed adapter around an injected CanonicalEvidencePort; its own documentation states it does not implement transport authentication or provenance cryptography. It cannot be treated as an operational TypeScript-to-B06 connection.
+5. B06's current SQLite store is explicitly single-node reference persistence. The append_verified unit test injects a test verifier double; this is not proof of production signature verification or a distributed audit guarantee.
+
+**Compatibility decision:** Do not wire appendAudit directly to appendCanonicalEvidence by fabricating an execution ID, evidence content, source revision, or task/workflow correlation. That would misrepresent the record and weaken provenance. The two interfaces need an explicit event-to-execution mapping and a contract for what constitutes the auditable evidence payload.
+
+### Minimum cross-project contract proposal
+
+Before an implementation is started, the owners must approve one of these explicit models:
+
+- **Model A — Event decisions are B06 evidence:** define a real execution association, canonical serialized event-decision content, immutable source revision, and complete correlation tuple. Specify how rejected decisions that have no existing execution are represented without creating fake executions.
+- **Model B — Separate event audit authority:** name the existing canonical audit owner/service for accepted and rejected ingress decisions. B06 remains the evidence store, referenced by evidence IDs and correlation IDs; no parallel audit service is created in JARVIS.
+- **Model C — Both, with clear separation:** canonical event audit records the decision and idempotency outcome; B06 stores evidence payloads and provenance receipts. Specify ordering, idempotency, and reconciliation across both stores.
+
+All models require authenticated service-to-service transport, tenant authorization, receipt idempotency, durable reconciliation for partial success, and explicit failure semantics. No exactly-once claim may be made across independent persistence boundaries without a demonstrated protocol.
+
+**Current finding:** Model B or C is the safer fit to the observed interfaces; Model A is not ready because the ingress contract does not provide the required execution/evidence bindings. This is an architecture recommendation, not an implementation approval. J2.2 remains AMBER.
