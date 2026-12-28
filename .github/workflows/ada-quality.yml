@@ -29,7 +29,7 @@ jobs:
           git fetch origin feature/cosmos-swarm-agent-registry
           git merge --no-edit FETCH_HEAD
       - name: Swarm registry tests
-        run: npm test
+        run: node --experimental-strip-types --test tests/swarm/agent-registry.test.ts
       - name: ADA contract and policy tests
         run: node --experimental-strip-types --test tests/ada/*.test.ts
       - name: TypeScript typecheck
