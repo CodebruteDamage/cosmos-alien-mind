@@ -1,5 +1,6 @@
 import type {
   AuthorizationDecision,
+  AuthorizationVerifier,
   MissionEvidence,
   MissionRecord,
   MissionRequest,
@@ -106,6 +107,7 @@ export function advanceMission(
 export function recordAuthorization(
   mission: MissionRecord,
   decision: AuthorizationDecision,
+  verifier: AuthorizationVerifier,
   context: TransitionContext,
 ): MissionRecord {
   if (mission.status !== "awaiting_authorization") {
@@ -116,6 +118,13 @@ export function recordAuthorization(
   }
   assertText(decision.decisionId, "Authorization decision id");
   assertText(decision.decidedBy, "Authorization decision actor");
+  assertText(decision.issuer, "Authorization issuer");
+  assertText(decision.audience, "Authorization audience");
+  assertText(decision.nonce, "Authorization nonce");
+  assertText(decision.signature, "Authorization signature");
+  if (!verifier.verify(decision)) {
+    throw new Error("Authorization rejected: WARP GATE signature verification failed");
+  }
   if (!decision.approved) {
     const rejected = transition(mission, "rejected", {
       ...context,
