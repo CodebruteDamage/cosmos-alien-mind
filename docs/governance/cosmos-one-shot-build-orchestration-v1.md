@@ -72,3 +72,19 @@ This repository change does not provision the WARP GATE issuer, service credenti
 ## Implementation boundary
 
 This increment supplies a stateless orchestration planner and tests. It is not evidence that the complete GREEN integration campaign has executed. Full campaign qualification requires the external prerequisites and runtime integration tests listed above.
+## Two-line modular execution
+
+Both build lines reuse one 15-stage lifecycle; no second lifecycle engine or authority is introduced.
+
+### Line A — Trusted Runtime and Authorization
+**Blockers:** A1 trusted issuer/key/rotation/revocation provisioning; A2 verified identity and active-membership role/scope mapping; A3 tenant/subject context and runtime-role RLS proof; A4 durable lifecycle/audit persistence and atomic replay proof; A5 provider attestation and exact grant-bound dispatch.
+
+**Non-blocker:** A6 local adversarial fixtures for malformed claims, mismatch, expiry and replay.
+
+### Line B — OSBO Lifecycle and Assurance
+**Blockers:** B1 successful CI on the current PR head; B2 integration with the existing Task Ledger; B4 immutable evidence provenance; B5 reproducible METR-aligned results and CUGC assessment; B6 final cross-line Human Gate.
+
+**Non-blockers:** B3 CRAFT recovery taxonomy/tests using existing CRAFT; B7 operator documentation and handoff.
+
+### Parallelism and release rule
+A6, B3 and B7 can progress independently while Line A external prerequisites are pending. Line B cannot complete certification or Human Gate until Line A supplies trusted-runtime evidence. The shared lifecycle, Task Ledger, WARP GATE, Evidence Engine, METR and CUGC remain single authorities. No migration, protected merge, production deployment or permission expansion is authorized by this plan.
