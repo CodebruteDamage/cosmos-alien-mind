@@ -102,15 +102,15 @@ export function validateModuleRegistry(input: unknown) {
   const domains = new Map<string, string>();
   const issues: string[] = [];
 
-  for (const module of parsed.data) {
-    if (ids.has(module.module_id)) issues.push(`Duplicate module_id: ${module.module_id}`);
-    ids.add(module.module_id);
+  for (const registration of parsed.data) {
+    if (ids.has(registration.module_id)) issues.push(`Duplicate module_id: ${registration.module_id}`);
+    ids.add(registration.module_id);
 
-    const existingOwner = domains.get(module.domain);
-    if (existingOwner && existingOwner !== module.owner) {
-      issues.push(`Domain ${module.domain} has multiple owners: ${existingOwner}, ${module.owner}`);
+    const existingOwner = domains.get(registration.domain);
+    if (existingOwner && existingOwner !== registration.owner) {
+      issues.push(`Domain ${registration.domain} has multiple owners: ${existingOwner}, ${registration.owner}`);
     } else {
-      domains.set(module.domain, module.owner);
+      domains.set(registration.domain, registration.owner);
     }
   }
 
