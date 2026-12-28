@@ -49,7 +49,7 @@ export interface AuthorizationDecision {
   decidedAt: string;
   risk: RiskLevel;
   permittedActions: string[];
-  expiresAt?: string;
+  expiresAt: string;
   reason: string;
   issuer: string;
   audience: string;
