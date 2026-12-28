@@ -1,0 +1,30 @@
+{
+  "system": "COSMOS MULTIBOARD",
+  "version": "1.0.0",
+  "architecture": "independent",
+  "visual_style": "hybrid_scifi",
+  "governance_target": "L4",
+  "release_status": "foundation_shell",
+  "production_authorized": false,
+  "headquarters": [
+    {"id":"CORE_HQ","route":"/multiboard","owner":"COSMOS_CORE","domain":"command"},
+    {"id":"INTELLIGENCE_HQ","route":"/multiboard","owner":"COSMOS_INTELLIGENCE","domain":"research_discovery"},
+    {"id":"PRODUCTION_HQ","route":"/multiboard","owner":"COSMOS_PRODUCTION","domain":"engineering_builds"},
+    {"id":"OPERATIONS_HQ","route":"/multiboard","owner":"COSMOS_OPERATIONS","domain":"workflow_execution"},
+    {"id":"GOVERNANCE_HQ","route":"/multiboard","owner":"WARP_GATE","domain":"policy_authorization_validation"}
+  ],
+  "shared_contracts": [
+    "identity_reference",
+    "versioned_event_envelope",
+    "evidence_reference",
+    "authorization_decision",
+    "audit_reference"
+  ],
+  "invariants": [
+    "independent_domain_ownership",
+    "no_duplicate_operations",
+    "single_source_of_truth_per_domain",
+    "no_direct_cross_domain_writes",
+    "production_changes_require_explicit_authorization"
+  ]
+}
