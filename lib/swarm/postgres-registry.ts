@@ -1,10 +1,16 @@
-import { getSql } from "@/lib/db";
-import type { AgentDefinition, RegisterAgentInput } from "./types";
+import { getSql } from "../db.ts";
+import type { AgentDefinition, RegisterAgentInput } from "./types.ts";
 
 type AgentRow = {
   id: string; name: string; version: string; description: string;
   capabilities: string[] | string; status: "active" | "disabled";
 };
+
+/** Minimal tagged-query contract, injectable for deterministic adapter tests. */
+export type AgentRegistrySql = (
+  strings: TemplateStringsArray,
+  ...values: unknown[]
+) => Promise<unknown[]>;
 
 function toAgent(row: AgentRow): AgentDefinition {
   const capabilities = typeof row.capabilities === "string"
@@ -23,10 +29,19 @@ function toAgent(row: AgentRow): AgentDefinition {
  * WARP GATE remains the sole authorization boundary.
  */
 export class PostgresAgentRegistry {
+  private readonly sqlFactory: () => AgentRegistrySql;
+
+  constructor(
+    sqlFactory: () => AgentRegistrySql = () =>
+      getSql() as unknown as AgentRegistrySql,
+  ) {
+    this.sqlFactory = sqlFactory;
+  }
+
   async register(input: RegisterAgentInput): Promise<AgentDefinition> {
-    const { AgentRegistry } = await import("./registry");
+    const { AgentRegistry } = await import("./registry.ts");
     const agent = new AgentRegistry().register(input);
-    const sql = getSql();
+    const sql = this.sqlFactory();
     const capabilities = JSON.stringify(agent.capabilities);
     const snapshot = JSON.stringify(agent);
     const inserted = await sql`
@@ -48,13 +63,13 @@ export class PostgresAgentRegistry {
   }
 
   async get(id: string): Promise<AgentDefinition | undefined> {
-    const sql = getSql();
+    const sql = this.sqlFactory();
     const rows = await sql`SELECT id, name, version, description, capabilities, status FROM swarm_agents WHERE id = ${id} LIMIT 1`;
     return rows[0] ? toAgent(rows[0] as AgentRow) : undefined;
   }
 
   async list(): Promise<AgentDefinition[]> {
-    const sql = getSql();
+    const sql = this.sqlFactory();
     const rows = await sql`SELECT id, name, version, description, capabilities, status FROM swarm_agents ORDER BY id ASC`;
     return rows.map((row) => toAgent(row as AgentRow));
   }
