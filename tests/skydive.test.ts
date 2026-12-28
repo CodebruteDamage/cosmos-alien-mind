@@ -80,7 +80,7 @@ test("execution is blocked without an approved WARP GATE decision", () => {
 
 test("successful closure is blocked without verification evidence", () => {
   let m = toAuthorization(mission());
-  m = recordAuthorization(m, approval, { actor: "warp-gate", reason: "approved" });
+  m = recordAuthorization(m, approval, testVerifier, { actor: "warp-gate", reason: "approved" });
   m = startExecution(m, { actor: "skydive", reason: "execute" });
   m = completeObservation(m, { actor: "rdc", reason: "observed" });
   m = beginVerification(m, { actor: "skydive", reason: "verify" });
