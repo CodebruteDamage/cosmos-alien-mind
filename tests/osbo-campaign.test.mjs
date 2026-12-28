@@ -76,3 +76,40 @@ test("runtime-unknown failure values fail closed to manual review", () => {
   assert.equal(decision.retryAllowed, false);
   assert.ok(decision.requiredEvidence.length > 0);
 });
+
+
+import { isOsboEvidenceReceiptBound } from "../lib/cosmos/osbo-campaign.ts";
+
+const verifiedReceipt = {
+  evidenceId: "evidence-42", executionId: "execution-1", tenantId: "tenant-1",
+  source: "github-actions", sourceRevision: "d8bf27ff90cd21ee59df1f1315af1c605268b806",
+  contentDigest: "sha256:" + "a".repeat(64), correlationId: "corr-1",
+  taskId: "P00-PRESCAN", workflowId: "workflow-1", stepId: "verify",
+  provenanceStatus: "verified", verifierId: "trusted-verifier",
+  verificationReceiptId: "verification-42", verificationMethod: "signed-attestation",
+  verifiedAt: "2026-12-28T12:00:00Z"
+};
+const expectedReceiptBinding = {
+  evidenceId: "evidence-42", taskId: "P00-PRESCAN", tenantId: "tenant-1",
+  workflowId: "workflow-1", stepId: "verify",
+  sourceRevision: "d8bf27ff90cd21ee59df1f1315af1c605268b806"
+};
+
+test("B4 accepts canonical verified evidence bound to exact task, tenant and source revision", () => {
+  assert.equal(isOsboEvidenceReceiptBound(verifiedReceipt, expectedReceiptBinding), true);
+});
+test("B4 rejects evidence reused across tenants or tasks", () => {
+  assert.equal(isOsboEvidenceReceiptBound(verifiedReceipt, { ...expectedReceiptBinding, tenantId: "tenant-2" }), false);
+  assert.equal(isOsboEvidenceReceiptBound(verifiedReceipt, { ...expectedReceiptBinding, taskId: "P09-HUMAN-GATE" }), false);
+});
+test("B4 rejects evidence from a different source commit", () => {
+  assert.equal(isOsboEvidenceReceiptBound(verifiedReceipt, { ...expectedReceiptBinding, sourceRevision: "other-commit" }), false);
+});
+test("B4 rejects missing verifier or verification receipt provenance", () => {
+  assert.equal(isOsboEvidenceReceiptBound({ ...verifiedReceipt, verifierId: "" }, expectedReceiptBinding), false);
+  assert.equal(isOsboEvidenceReceiptBound({ ...verifiedReceipt, verificationReceiptId: "" }, expectedReceiptBinding), false);
+});
+test("B4 rejects unverified or malformed evidence digests", () => {
+  assert.equal(isOsboEvidenceReceiptBound({ ...verifiedReceipt, provenanceStatus: "unverified" }, expectedReceiptBinding), false);
+  assert.equal(isOsboEvidenceReceiptBound({ ...verifiedReceipt, contentDigest: "sha256:bad" }, expectedReceiptBinding), false);
+});
