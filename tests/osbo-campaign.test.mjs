@@ -68,3 +68,11 @@ test("benchmark regression blocks promotion and unknown failures require review"
   assert.equal(classifyOsboFailure("benchmark_regression").route, "BLOCK_PROMOTION");
   assert.equal(classifyOsboFailure("unknown").route, "MANUAL_REVIEW");
 });
+
+test("runtime-unknown failure values fail closed to manual review", () => {
+  const decision = classifyOsboFailure("unregistered_runtime_failure");
+  assert.equal(decision.kind, "unknown");
+  assert.equal(decision.route, "MANUAL_REVIEW");
+  assert.equal(decision.retryAllowed, false);
+  assert.ok(decision.requiredEvidence.length > 0);
+});
