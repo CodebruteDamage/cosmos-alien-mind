@@ -1,0 +1,39 @@
+name: ADA foundation quality
+
+on:
+  push:
+    branches: [feat/ada-flagship-foundation]
+  pull_request:
+    branches: [feature/cosmos-swarm-agent-registry]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Swarm tests, ADA policy tests, typecheck, lint, and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+      - name: Install dependencies
+        run: npm install
+      - name: Integrate canonical Swarm foundation for branch pushes
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin feature/cosmos-swarm-agent-registry
+          git merge --no-edit FETCH_HEAD
+      - name: Swarm registry tests
+        run: npm test
+      - name: ADA policy tests
+        run: node --experimental-strip-types --test tests/ada/policy.test.ts
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
