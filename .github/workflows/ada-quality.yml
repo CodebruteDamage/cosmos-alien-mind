@@ -2,9 +2,9 @@ name: ADA foundation quality
 
 on:
   push:
-    branches: [feat/ada-flagship-foundation]
+    branches: [feat/ada-flagship-foundation, feat/ada-durable-task-ledger]
   pull_request:
-    branches: [feature/cosmos-swarm-agent-registry]
+    branches: [feat/ada-flagship-foundation]
 
 permissions:
   contents: read
@@ -29,8 +29,8 @@ jobs:
           git merge --no-edit FETCH_HEAD
       - name: Swarm registry tests
         run: npm test
-      - name: ADA policy tests
-        run: node --experimental-strip-types --test tests/ada/policy.test.ts
+      - name: ADA contract and policy tests
+        run: node --experimental-strip-types --test tests/ada/*.test.ts
       - name: TypeScript typecheck
         run: npx tsc --noEmit
       - name: Lint
