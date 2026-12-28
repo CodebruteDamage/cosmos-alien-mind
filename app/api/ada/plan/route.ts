@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdaMachineAuthorized } from "@/lib/ada/auth";
+import { isAdaLedgerSchemaPresent } from "@/lib/ada/store";
 import { proposeAdaPlan } from "@/lib/ada/runtime";
 
 export const runtime = "nodejs";
@@ -26,6 +27,20 @@ export async function POST(request: NextRequest) {
   if (!process.env.DATABASE_URL) {
     return NextResponse.json(
       { error: "ADA task storage is not configured." },
+      { status: 503 },
+    );
+  }
+
+  try {
+    if (!await isAdaLedgerSchemaPresent()) {
+      return NextResponse.json(
+        { error: "ADA task ledger migration 002 is not applied." },
+        { status: 503 },
+      );
+    }
+  } catch {
+    return NextResponse.json(
+      { error: "ADA task storage is unavailable." },
       { status: 503 },
     );
   }
