@@ -23,7 +23,6 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Integrate canonical Swarm foundation for branch pushes
-        if: github.event_name == 'push'
         run: |
           git fetch origin feature/cosmos-swarm-agent-registry
           git merge --no-edit FETCH_HEAD
