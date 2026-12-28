@@ -23,7 +23,7 @@ function validateEvidence(refs: unknown): string[] {
   return errors;
 }
 function validatePercent(value: unknown, field: string, errors: string[]): void {
-  if (value !== undefined && (!finiteNonNegative(value) || value > 100)) errors.push(field + " must be between 0 and 100.");
+  if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100)) errors.push(field + " must be between 0 and 100.");
 }
 function validateNonNegative(value: unknown, field: string, errors: string[]): void {
   if (value !== undefined && !finiteNonNegative(value)) errors.push(field + " must be finite and non-negative.");
