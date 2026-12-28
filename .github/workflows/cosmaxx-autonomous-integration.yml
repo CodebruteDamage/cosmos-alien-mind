@@ -6,10 +6,12 @@ on:
       - cosmaxx/autonomous-integration-framework-v1
       - cosmaxx/phase-02-autonomous-qualification-v1
       - cosmaxx/phase-03-governed-integration-execution-v1
+      - cosmaxx/phase-04-isolated-shadow-rollback-v1
   pull_request:
     branches:
       - cosmaxx/autonomous-integration-framework-v1
       - cosmaxx/phase-02-autonomous-qualification-v1
+      - cosmaxx/phase-03-governed-integration-execution-v1
     paths:
       - "lib/cosmaxx/**"
       - "tests/cosmaxx/**"
