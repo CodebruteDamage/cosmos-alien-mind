@@ -7,7 +7,6 @@ import {
   authorizeLifecycle,
   type LifecycleAuthorizationRequest,
   type WarpGateClient,
-  type WarpGateDecisionRecord,
 } from "./warp-gate-adapter";
 
 export interface LifecycleRecord {
