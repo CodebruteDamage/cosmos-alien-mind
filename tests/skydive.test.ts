@@ -43,6 +43,7 @@ const approval: AuthorizationDecision = {
   risk: "low",
   permittedActions: ["inspect"],
   reason: "Approved for read-only inspection",
+  expiresAt: "2099-12-31T23:59:59.000Z",
   issuer: "cosmos-warp-gate",
   audience: "cosmos-skydive",
   nonce: "nonce-test-1",
