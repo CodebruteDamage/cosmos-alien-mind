@@ -19,7 +19,7 @@ Failure paths may enter `recovering` or `escalated`. Denied missions enter `reje
 
 - **COSMOS Core:** interprets intent and prepares plans.
 - **SKYDIVE:** owns mission lifecycle state and evidence aggregation.
-- **WARP GATE:** remains the only authorization authority. The controller records its decision; it cannot create or infer approval.
+- **WARP GATE:** remains the only authorization authority. The controller records only a cryptographically verified signed decision; it cannot create or infer approval. The trusted server adapter must validate signature, pinned issuer, fixed audience, expiry, mission binding, and replay protection before passing a verifier to this package.
 - **RDC / execution adapters:** remain the execution interface. This package does not directly control a desktop, browser, shell, or network.
 - **Evidence and validation:** successful closure requires a verification evidence record.
 
@@ -79,7 +79,7 @@ mission = advanceMission(mission, "planning", { actor: "skydive", reason: "Plan 
 mission = advanceMission(mission, "awaiting_authorization", { actor: "skydive", reason: "Request policy decision" });
 
 // Supply the real decision returned by WARP GATE. Never fabricate this object.
-mission = recordAuthorization(mission, warpGateDecision, {
+// warpGateVerifier is constructed server-side with a pinned WARP GATE trust key.\nmission = recordAuthorization(mission, warpGateDecision, warpGateVerifier, {
   actor: "warp-gate",
   reason: "Policy decision received",
 });
@@ -100,10 +100,17 @@ mission = closeMission(mission, "success", "Expected state independently confirm
 The following are not implemented here because they require existing infrastructure or separate authorization:
 - Desktop and browser automation drivers.
 - Credential handling, authentication, and secret storage.
-- WARP GATE policy implementation or approval UI.
+- WARP GATE policy implementation, signing service, and production cryptographic verifier.
 - RDC transport implementation.
 - Neon schema changes or mission persistence.
 - Multi-agent scheduling, autonomous retries, or production deployment.
 - Changes to the existing dashboard or production workflows.
 
 These are tracked as integration dependencies, not silently added to this branch. This keeps the branch bounded and independently reviewable.
+
+
+## Authorization provenance boundary
+
+The lifecycle controller now requires an `AuthorizationVerifier` when recording a decision. A decision must carry issuer, audience, nonce, and signature claims. Unit tests use a deterministic test verifier only; this is not production cryptography.
+
+The production host must construct the verifier exclusively on the trusted server side using a pinned WARP GATE public key (or an equivalently protected verification mechanism). It must verify a canonical signed payload covering every decision claim, enforce a fixed issuer and audience, validate issue/expiry times, bind the decision to the mission and permitted action set, and reject replayed nonces. Never accept the verifier or trust key from a browser, user prompt, model output, or caller-controlled request body. Execution adapters must independently re-check authorization before each protected action.
