@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:skydive": "tsc --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --strict --types node --outDir .skydive-test-build tests/skydive.test.ts lib/skydive/types.ts lib/skydive/mission-controller.ts lib/skydive/index.ts && node --test .skydive-test-build/tests/skydive.test.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
