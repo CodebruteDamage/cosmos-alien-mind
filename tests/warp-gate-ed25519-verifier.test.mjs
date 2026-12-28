@@ -100,3 +100,30 @@ test("fails closed when durable replay consumption throws", async () => {
   });
   assert.equal((await verifier({ signedGrant: makeToken(privateKey), expected: claims })).valid, false);
 });
+
+
+test("rejects a grant whose signed claims do not exactly match the expected binding", async () => {
+  const { verifier, expected, privateKey } = setup();
+  const altered = { ...claims, operation: { ...claims.operation, capability: "conversation.write" } };
+  assert.equal((await verifier({ signedGrant: makeToken(privateKey, altered), expected })).valid, false);
+});
+test("rejects a grant issued too far in the future", async () => {
+  const { verifier, expected, privateKey } = setup();
+  const future = { ...claims, validity: { ...claims.validity, issuedAt: "2026-12-20T12:02:00.000Z" } };
+  assert.equal((await verifier({ signedGrant: makeToken(privateKey, future), expected: { ...expected, validity: future.validity } })).valid, false);
+});
+test("rejects grants that are not explicitly single-use", async () => {
+  const { verifier, expected, privateKey } = setup();
+  const reusable = { ...claims, validity: { ...claims.validity, singleUse: false } };
+  assert.equal((await verifier({ signedGrant: makeToken(privateKey, reusable), expected: { ...expected, validity: reusable.validity } })).valid, false);
+});
+test("fails closed when durable replay consumption throws", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const verifier = createEd25519WarpGateVerifier({
+    publicKeyPem: publicKey.export({ type: "spki", format: "pem" }),
+    issuer: claims.issuer, audience: claims.audience,
+    replayStore: { async consumeOnce() { throw new Error("database unavailable"); } },
+    now: () => now
+  });
+  assert.equal((await verifier({ signedGrant: makeToken(privateKey), expected: claims })).valid, false);
+});
