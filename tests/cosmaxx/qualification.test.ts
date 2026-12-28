@@ -78,6 +78,17 @@ test("orders candidate dependencies before dependants", () => {
   assert.equal(result.qualifications[0].status, "GREEN");
 });
 
+test("does not treat an invalid proposed dependency as resolved", () => {
+  const { engine } = setup();
+  const result = engine.analyze([
+    candidate("consumer.engine", ["consumer.run"], ["provider.engine"]),
+    { manifest: manifest("provider.engine", ["provider.run"]), evidence_refs: [] },
+  ]);
+  const consumer = result.qualifications.find((item) => item.engine_id === "consumer.engine");
+  assert.equal(consumer?.status, "AMBER");
+  assert.match(consumer?.blockers.join(" ") ?? "", /Unresolved dependencies/);
+});
+
 test("detects dependency cycles", () => {
   const { engine } = setup();
   const result = engine.analyze([
