@@ -8,6 +8,7 @@ on:
     branches:
       - integration/cosmos-multiboard-foundation-v1
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,12 +25,14 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: TypeScript check
         run: npx tsc --noEmit
-      - name: ESLint scoped multiboard deliverables
-        run: npx eslint app/multiboard/page.tsx contracts/control-plane/v1.ts tests/contracts/control-plane.test.mjs
+      - name: Full repository ESLint
+        run: npm run lint
       - name: Governance contract tests
         run: npm run test:contracts
+      - name: Clean generated build output
+        run: rm -rf .next out build
       - name: Production build
         run: npm run build
