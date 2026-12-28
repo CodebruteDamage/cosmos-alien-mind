@@ -109,3 +109,34 @@ test("does not call the source when already cancelled", async () => {
   await assert.rejects(() => source.readSnapshot({ trace_id: "trace-5", signal: controller.signal }), /cancelled/);
   assert.equal(called, false);
 });
+
+
+test("aborts a request when the configured timeout elapses", async () => {
+  let observedAbort = false;
+  const source = makeSource((_input, init) => new Promise((_resolve, reject) => {
+    const signal = init?.signal as AbortSignal;
+    signal.addEventListener("abort", () => {
+      observedAbort = true;
+      reject(new DOMException("Aborted", "AbortError"));
+    }, { once: true });
+  }), { timeoutMs: 10 });
+  await assert.rejects(() => source.readSnapshot({ trace_id: "trace-timeout" }), /timed out or was cancelled/);
+  assert.equal(observedAbort, true);
+});
+
+test("rejects future-dated telemetry", async () => {
+  const source = makeSource(async () => new Response("{}", { status: 200 }), {
+    mapResponse: () => ({
+      ...snapshot,
+      metrics: { ...snapshot.metrics, sampled_at: "2026-12-28T10:00:01.000Z" },
+    }),
+  });
+  await assert.rejects(() => source.readSnapshot({ trace_id: "trace-future" }), /stale or has an invalid timestamp/);
+});
+
+test("rejects malformed mapper output", async () => {
+  const source = makeSource(async () => new Response("{}", { status: 200 }), {
+    mapResponse: () => ({ metrics: null } as never),
+  });
+  await assert.rejects(() => source.readSnapshot({ trace_id: "trace-malformed" }), /incomplete telemetry snapshot/);
+});
