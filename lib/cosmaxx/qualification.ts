@@ -144,8 +144,13 @@ export class CosmaxxQualificationEngine {
       const dependencies = candidate.manifest.dependencies ?? [];
       const missingDependencies = dependencies.filter((dependency) => {
         const existing = registered.get(dependency);
-        const proposed = byId.has(dependency);
-        return !proposed && (!existing || existing.state === "RETIRED" || existing.state === "SUSPENDED");
+        const proposed = byId.get(dependency);
+        if (proposed) {
+          const proposedErrors = this.registry.assessRegistration(proposed.manifest).errors;
+          return proposedErrors.length > 0 || duplicateIds.has(dependency) ||
+            cycles.has(dependency) || !hasEvidence(proposed);
+        }
+        return !existing || existing.state === "RETIRED" || existing.state === "SUSPENDED";
       });
       const dependenciesResolved = missingDependencies.length === 0;
       const dependencyGraphAcyclic = !cycles.has(id);
@@ -169,13 +174,11 @@ export class CosmaxxQualificationEngine {
       };
       const passed = Object.values(gates).filter(Boolean).length;
       const score = Math.round((passed / Object.keys(gates).length) * 100);
+      const nonDependencyGateFailed = !manifestValid || !identityUnique ||
+        !capabilitiesUnique || !dependencyGraphAcyclic || !evidencePresent;
       const status: QualificationStatus = blockers.length === 0 && score >= 85
         ? "GREEN"
-        : blockers.some((blocker) =>
-            blocker.includes("duplicated") || blocker.includes("conflicts") ||
-            blocker.includes("cycle") || blocker.includes("manifest") ||
-            blocker.includes("malformed"),
-          ) ? "RED" : "AMBER";
+        : nonDependencyGateFailed ? "RED" : "AMBER";
 
       return {
         engine_id: id,
