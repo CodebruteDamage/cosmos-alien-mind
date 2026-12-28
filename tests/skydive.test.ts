@@ -39,7 +39,7 @@ const approval: AuthorizationDecision = {
   missionId: "mission-test-1",
   approved: true,
   decidedBy: "warp-gate-test",
-  decidedAt: new Date().toISOString(),
+  decidedAt: "2026-12-28T00:00:00.000Z",
   risk: "low",
   permittedActions: ["inspect"],
   reason: "Approved for read-only inspection",
