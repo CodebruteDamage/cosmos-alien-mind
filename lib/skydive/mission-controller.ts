@@ -135,8 +135,11 @@ export function recordAuthorization(
   if (decision.permittedActions.length === 0) {
     throw new Error("Approved authorization must enumerate permitted actions");
   }
-  if (decision.expiresAt && Date.parse(decision.expiresAt) <= Date.parse(timestamp(context.at))) {
-    throw new Error("Authorization is already expired");
+  const decidedAt = Date.parse(decision.decidedAt);
+  const expiresAt = Date.parse(decision.expiresAt);
+  const recordedAt = Date.parse(timestamp(context.at));
+  if (![decidedAt, expiresAt, recordedAt].every(Number.isFinite) || expiresAt <= recordedAt || decidedAt > recordedAt) {
+    throw new Error("Authorization timestamps are invalid, expired, or issued in the future");
   }
   const authorized = transition(mission, "authorized", context, true);
   return { ...authorized, authorization: decision };
@@ -149,8 +152,10 @@ export function startExecution(
   if (!mission.authorization?.approved) {
     throw new Error("Execution blocked: no approved WARP GATE decision");
   }
-  if (mission.authorization.expiresAt && Date.parse(mission.authorization.expiresAt) <= Date.parse(timestamp(context.at))) {
-    throw new Error("Execution blocked: WARP GATE authorization expired");
+  const expiresAt = Date.parse(mission.authorization.expiresAt);
+  const executionAt = Date.parse(timestamp(context.at));
+  if (!Number.isFinite(expiresAt) || !Number.isFinite(executionAt) || expiresAt <= executionAt) {
+    throw new Error("Execution blocked: WARP GATE authorization expired or invalid");
   }
   return transition(mission, "executing", context);
 }
