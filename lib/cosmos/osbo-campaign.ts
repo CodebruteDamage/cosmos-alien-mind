@@ -94,3 +94,69 @@ export function createOsboGreenIntegrationPlan(): OsboPlan {
     ]
   };
 }
+
+/**
+ * Two modular build lines reuse the same lifecycle; this register is not a
+ * second lifecycle engine, task ledger, evidence store or authorization layer.
+ */
+export const COSMOS_SHARED_BUILD_LIFECYCLE = [
+  "SENSE", "UNDERSTAND", "DISCOVER", "PURIFY", "RECONCILE", "TRANSFORM",
+  "COMPOSE", "AUTHORIZE", "ORCHESTRATE", "EXECUTE", "VERIFY",
+  "BENCHMARK", "CERTIFY", "RELEASE", "EVOLVE"
+] as const;
+export type OsboBuildLineId = "LINE-A-TRUSTED-RUNTIME" | "LINE-B-OSBO-ASSURANCE";
+export type OsboBuildClassification = "BLOCKER" | "NON_BLOCKER";
+export interface OsboBuildItem {
+  id: string;
+  classification: OsboBuildClassification;
+  state: "OPEN" | "READY" | "IN_PROGRESS" | "VERIFIED" | "EXTERNAL_DEPENDENCY";
+  description: string;
+  evidenceRequired: string[];
+}
+export interface OsboBuildLine {
+  id: OsboBuildLineId;
+  name: string;
+  objective: string;
+  lifecycle: typeof COSMOS_SHARED_BUILD_LIFECYCLE;
+  items: readonly OsboBuildItem[];
+}
+export const COSMOS_TWO_BUILD_LINES: readonly OsboBuildLine[] = [
+  {
+    id: "LINE-A-TRUSTED-RUNTIME",
+    name: "Trusted Runtime and Authorization",
+    objective: "Qualify trusted identity, WARP GATE, tenant isolation, persistence and grant-bound dispatch.",
+    lifecycle: COSMOS_SHARED_BUILD_LIFECYCLE,
+    items: [
+      { id: "A1-ISSUER", classification: "BLOCKER", state: "EXTERNAL_DEPENDENCY", description: "Provision and verify trusted issuer, audience, pinned public key, rotation and revocation.", evidenceRequired: ["Issuer/audience proof", "Key provenance", "Rotation and revocation proof"] },
+      { id: "A2-IDENTITY", classification: "BLOCKER", state: "OPEN", description: "Map authenticated identity to active membership, authoritative roles and scopes.", evidenceRequired: ["Verified principal", "Active membership", "Role/scope tests"] },
+      { id: "A3-TENANT-RLS", classification: "BLOCKER", state: "OPEN", description: "Prove trusted tenant/subject context and RLS with intended non-production runtime role.", evidenceRequired: ["Trusted request context", "RLS tests", "Cross-tenant denial", "Least-privilege role proof"] },
+      { id: "A4-PERSISTENCE", classification: "BLOCKER", state: "OPEN", description: "Prove durable lifecycle/audit persistence and atomic replay consumption against actual DB adapter.", evidenceRequired: ["Migration review", "Runtime-role integration", "Atomic replay test", "Recovery/rollback evidence"] },
+      { id: "A5-DISPATCH", classification: "BLOCKER", state: "OPEN", description: "Bind provider-attested dispatch to exact task, operation, actor, tenant, scope and parameters.", evidenceRequired: ["Provider attestation", "Grant-binding tests", "Execution-time revalidation"] },
+      { id: "A6-LOCAL-ADVERSARIAL", classification: "NON_BLOCKER", state: "READY", description: "Expand local tests for malformed claims, mismatch, expiry and replay.", evidenceRequired: ["Deterministic adversarial test report"] }
+    ]
+  },
+  {
+    id: "LINE-B-OSBO-ASSURANCE",
+    name: "OSBO Lifecycle and Assurance",
+    objective: "Integrate the single campaign planner with existing governance and produce assurance evidence.",
+    lifecycle: COSMOS_SHARED_BUILD_LIFECYCLE,
+    items: [
+      { id: "B1-OSBO-CI", classification: "BLOCKER", state: "IN_PROGRESS", description: "Current PR #41 head requires successful CI validation before planner increment is accepted.", evidenceRequired: ["Current-head typecheck", "OSBO/full test suite", "Lint", "Production build"] },
+      { id: "B2-TASK-LEDGER", classification: "BLOCKER", state: "OPEN", description: "Connect campaign checkpoints to the existing authoritative Task Ledger; do not create another ledger.", evidenceRequired: ["Atomic lifecycle integration", "Resume/checkpoint tests", "No-duplicate review"] },
+      { id: "B3-CRAFT-RECOVERY", classification: "NON_BLOCKER", state: "READY", description: "Define and test deterministic CRAFT recovery routing using existing CRAFT.", evidenceRequired: ["Failure taxonomy", "Recovery routing tests"] },
+      { id: "B4-EVIDENCE", classification: "BLOCKER", state: "OPEN", description: "Bind transitions and passed tasks to immutable evidence references, source commit and verifier identity.", evidenceRequired: ["Evidence provenance chain", "Append-only audit linkage", "Tamper/omission tests"] },
+      { id: "B5-METR-CUGC", classification: "BLOCKER", state: "OPEN", description: "Complete reproducible internal METR-aligned measures and evidence-backed CUGC assessment.", evidenceRequired: ["Versioned benchmark protocol", "Repeatable results", "CUGC assessment"] },
+      { id: "B6-HUMAN-GATE", classification: "BLOCKER", state: "OPEN", description: "Record final cross-line GREEN/AMBER/RED/GREY decision and residual-risk disposition.", evidenceRequired: ["Cross-line evidence ledger", "Qualification decision"] },
+      { id: "B7-DOCUMENTATION", classification: "NON_BLOCKER", state: "READY", description: "Maintain operator documentation and handoff without changing runtime authority.", evidenceRequired: ["Documentation review"] }
+    ]
+  }
+] as const;
+export function getOsboBuildBlockers(): OsboBuildItem[] {
+  return COSMOS_TWO_BUILD_LINES.flatMap(line => line.items).filter(item => item.classification === "BLOCKER" && item.state !== "VERIFIED");
+}
+export function getOsboBuildNonBlockers(): OsboBuildItem[] {
+  return COSMOS_TWO_BUILD_LINES.flatMap(line => line.items).filter(item => item.classification === "NON_BLOCKER");
+}
+export function getOsboRunnableNonBlockers(id: OsboBuildLineId): OsboBuildItem[] {
+  return COSMOS_TWO_BUILD_LINES.find(line => line.id === id)?.items.filter(item => item.classification === "NON_BLOCKER" && (item.state === "READY" || item.state === "IN_PROGRESS")) ?? [];
+}
