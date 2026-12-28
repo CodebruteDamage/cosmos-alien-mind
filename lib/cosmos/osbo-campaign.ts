@@ -1,3 +1,5 @@
+import type { PersistedEvidenceReceipt } from "../canonical-evidence-adapter";
+
 /**
  * COSMOS One-Shot Build Orchestration (OSBO).
  * Stateless dependency planner over existing Task Ledger, Task Ownership, CRAFT,
@@ -184,4 +186,36 @@ export function classifyOsboFailure(kind: OsboFailureKind): OsboRecoveryDecision
     default:
       return { kind: "unknown", route: "MANUAL_REVIEW", retryAllowed: false, requiredEvidence: ["Failure context", "Owner decision", "Audit reference"] };
   }
+}
+
+
+/**
+ * Confirms that a receipt already validated by the canonical Evidence adapter
+ * is bound to this exact task checkpoint. sourceRevision must be the immutable
+ * source commit/version selected by the trusted caller. This does not persist,
+ * verify signatures, or replace the canonical Evidence service.
+ */
+export function isOsboEvidenceReceiptBound(
+  receipt: PersistedEvidenceReceipt,
+  expected: {
+    evidenceId: string;
+    taskId: string;
+    tenantId: string;
+    workflowId: string;
+    stepId: string;
+    sourceRevision: string;
+  },
+): boolean {
+  return !!receipt &&
+    receipt.provenanceStatus === "verified" &&
+    receipt.evidenceId === expected.evidenceId &&
+    receipt.taskId === expected.taskId &&
+    receipt.tenantId === expected.tenantId &&
+    receipt.workflowId === expected.workflowId &&
+    receipt.stepId === expected.stepId &&
+    receipt.sourceRevision === expected.sourceRevision &&
+    /^sha256:[a-f0-9]{64}$/.test(receipt.contentDigest) &&
+    typeof receipt.verifierId === "string" && receipt.verifierId.trim().length > 0 &&
+    typeof receipt.verificationReceiptId === "string" && receipt.verificationReceiptId.trim().length > 0 &&
+    Number.isFinite(Date.parse(receipt.verifiedAt));
 }
