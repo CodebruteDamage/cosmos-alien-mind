@@ -1,0 +1,35 @@
+name: COSMOS Multiboard Validation
+
+on:
+  push:
+    branches:
+      - feature/cosmos-five-hq-shell-v1
+  pull_request:
+    branches:
+      - integration/cosmos-multiboard-foundation-v1
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint
+      - name: Governance contract tests
+        run: npm run test:contracts
+      - name: Production build
+        run: npm run build
