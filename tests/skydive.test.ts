@@ -79,11 +79,38 @@ test("successful closure is blocked without verification evidence", () => {
   assert.throws(() => closeMission(m, "success", "unproven", { actor: "test", reason: "close" }), /verification evidence/);
 });
 
-test("expired authorization is rejected before execution", () => {
-  let m = toAuthorization(mission());
+test("authorization already expired at decision-recording time is rejected", () => {
+  const m = toAuthorization(mission());
   const expired = { ...approval, expiresAt: "2000-01-01T00:00:00.000Z" };
-  m = recordAuthorization(m, expired, { actor: "warp-gate", reason: "stale approval" });
-  assert.throws(() => startExecution(m, { actor: "skydive", reason: "execute" }), /expired/);
+  assert.throws(
+    () => recordAuthorization(m, expired, {
+      actor: "warp-gate",
+      reason: "stale approval",
+      at: "2026-12-28T00:00:00.000Z",
+    }),
+    /already expired/,
+  );
+});
+
+test("authorization that expires after recording is rejected before execution", () => {
+  let m = toAuthorization(mission());
+  const validAtRecord = {
+    ...approval,
+    expiresAt: "2026-12-28T01:00:00.000Z",
+  };
+  m = recordAuthorization(m, validAtRecord, {
+    actor: "warp-gate",
+    reason: "approval valid at record time",
+    at: "2026-12-28T00:00:00.000Z",
+  });
+  assert.throws(
+    () => startExecution(m, {
+      actor: "skydive",
+      reason: "execute after expiry",
+      at: "2026-12-28T02:00:00.000Z",
+    }),
+    /authorization expired/,
+  );
 });
 
 test("out-of-scope discoveries are closed with explicit audit evidence", () => {
