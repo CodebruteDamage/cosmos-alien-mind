@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import registry from "../../config/cosmos-multiboard.registry.json";
 import "./multiboard.css";
 
@@ -25,10 +26,10 @@ export default function MultiboardPage() {
   return (
     <main className="mb-shell">
       <aside className="mb-sidebar">
-        <a className="mb-brand" href="/" aria-label="Cosmos home">
+        <Link className="mb-brand" href="/" aria-label="Cosmos home">
           <span className="mb-brand-mark">✦</span>
           <span><strong>COSMOS</strong><small>MULTIVERSE COMMAND</small></span>
-        </a>
+        </Link>
         <div className="mb-nav-label">HEADQUARTERS / {String(boards.length).padStart(2, "0")}</div>
         <nav className="mb-nav" aria-label="Headquarters">
           {boards.map((board) => (
@@ -47,7 +48,7 @@ export default function MultiboardPage() {
         <div className="mb-sidebar-bottom">
           <div className="mb-connection"><span className="mb-pulse" /> LOCAL UI SHELL</div>
           <p>Independent headquarters.<br />Shared contracts. Governed exchange.</p>
-          <a href="/">← Return to Cosmos home</a>
+          <Link href="/">← Return to Cosmos home</Link>
         </div>
       </aside>
 
