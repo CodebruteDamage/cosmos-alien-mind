@@ -45,6 +45,7 @@ test("persists an agent and its version snapshot through the adapter", async () 
   const registered = await registry.register(validAgent);
 
   assert.equal(registered.id, "discovery");
+  assert.equal(registered.status, "active");
   assert.deepEqual(registered.capabilities, ["search", "source-review"]);
   assert.equal(db.agents.size, 1);
   assert.equal(db.snapshots.length, 1);
