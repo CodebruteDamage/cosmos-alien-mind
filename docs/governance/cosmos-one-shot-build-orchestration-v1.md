@@ -88,3 +88,18 @@ Both build lines reuse one 15-stage lifecycle; no second lifecycle engine or aut
 
 ### Parallelism and release rule
 A6, B3 and B7 can progress independently while Line A external prerequisites are pending. Line B cannot complete certification or Human Gate until Line A supplies trusted-runtime evidence. The shared lifecycle, Task Ledger, WARP GATE, Evidence Engine, METR and CUGC remain single authorities. No migration, protected merge, production deployment or permission expansion is authorized by this plan.
+
+## CRAFT recovery routing implementation
+
+The OSBO layer classifies failure signals and routes them to existing governance behavior; it does not execute recovery or create a second CRAFT engine.
+
+- Authorization denied/expired/revoked → HALT; no retry.
+- Provider unavailable → FAIL_CLOSED; retry only after provider health and fresh authorization validation.
+- Invalid plan → REPAIR_PLAN after correction.
+- Missing dependency → WAIT_DEPENDENCY until passed evidence exists.
+- Execution failure → CRAFT_DIAGNOSE; verify idempotency and authorization before any retry.
+- Verification failure → REWORK_AND_REVERIFY.
+- Benchmark regression → BLOCK_PROMOTION.
+- Unknown failure → MANUAL_REVIEW.
+
+Every route requires evidence appropriate to the failure. Classification is not execution permission.
