@@ -17,12 +17,14 @@ The `feat/ada-flagship-foundation` branch adds a separate ADA server-side founda
 - Shared task and risk contracts.
 - Fail-closed action-policy primitive.
 - Server-only OpenAI Responses API adapter.
-- Token-protected plan proposal endpoint: `POST /api/ada/plan`.
+- Machine-token-protected plan proposal endpoint: `POST /api/ada/plan`.
+- Durable task and unverified generation-evidence persistence in Neon.
+- Token-protected task retrieval endpoint: `GET /api/ada/tasks/{taskId}`.
 - Capability status endpoint: `GET /api/ada/status`.
 - Optional ADA task, evidence, and skill-proposal migration, sequenced after the Swarm registry migration.
 - Architecture and security milestone documentation in `docs/ADA_FLAGSHIP_FOUNDATION.md`.
 
-This is a bounded plan-generation foundation, not a completed autonomous swarm. Tool execution, durable orchestration, production WARP GATE integration, authentication for interactive users, and independent end-to-end evaluation remain unimplemented.
+This is a bounded plan-generation and task-ledger foundation, not a completed autonomous swarm. Tool execution, durable multi-agent orchestration, production WARP GATE integration, end-user authentication, rate limiting, and independent end-to-end evaluation remain unimplemented.
 
 ## Local setup
 
@@ -48,7 +50,7 @@ Never use a `NEXT_PUBLIC_` prefix for secrets. Never commit real credentials.
 
 `GET /api/ada/status` reports configured dependencies and explicitly lists unavailable capabilities.
 
-`POST /api/ada/plan` requires `Authorization: Bearer <ADA_API_TOKEN>` and a JSON body containing an `objective` plus optional `context`. It proposes a plan only. It does not execute tools or modify files.
+`POST /api/ada/plan` requires `Authorization: Bearer <ADA_API_TOKEN>` and a JSON body containing an `objective` plus optional `context`. It persists a proposed plan and an unverified generation observation. `GET /api/ada/tasks/{taskId}` retrieves that record with the same token. Neither endpoint executes tools or modifies files.
 
 ## Security and production readiness
 

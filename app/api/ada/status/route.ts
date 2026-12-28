@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAdaLedgerSchemaPresent } from "@/lib/ada/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,13 +9,26 @@ export async function GET() {
   const accessConfigured = Boolean(process.env.ADA_API_TOKEN);
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
+  let ledgerSchemaPresent = false;
+  if (databaseConfigured) {
+    try {
+      ledgerSchemaPresent = await isAdaLedgerSchemaPresent();
+    } catch {
+      ledgerSchemaPresent = false;
+    }
+  }
+
+  const planGenerationReady = providerConfigured && accessConfigured &&
+    databaseConfigured && ledgerSchemaPresent;
+
   return NextResponse.json({
     service: "cosmos-ada",
-    state: providerConfigured && accessConfigured ? "configured" : "setup_required",
+    state: planGenerationReady ? "configured" : "setup_required",
     capabilities: {
-      planGeneration: providerConfigured && accessConfigured,
+      planGeneration: planGenerationReady,
+      persistentTaskLedger: ledgerSchemaPresent,
+      taskRetrieval: ledgerSchemaPresent && accessConfigured,
       autonomousToolExecution: false,
-      persistentTaskLedger: false,
       multiAgentExecution: false,
       warpGateIntegration: false,
     },
@@ -22,12 +36,13 @@ export async function GET() {
       modelProvider: providerConfigured ? "configured" : "missing_configuration",
       apiAccessToken: accessConfigured ? "configured" : "missing_configuration",
       database: databaseConfigured ? "configured" : "missing_configuration",
+      adaLedgerSchema: ledgerSchemaPresent ? "present" : "missing_or_unavailable",
       warpGate: "integration_required",
     },
     safety: {
       planOnly: true,
       executionEnabled: false,
-      note: "This foundation proposes plans only. It does not execute tools or issue Green Cards.",
+      note: "ADA persists proposed plans and unverified generation observations. It does not execute tools or issue Green Cards.",
     },
   });
 }

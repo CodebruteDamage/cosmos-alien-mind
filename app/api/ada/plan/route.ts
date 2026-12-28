@@ -1,6 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { isAdaMachineAuthorized } from "@/lib/ada/auth";
+import { isAdaLedgerSchemaPresent } from "@/lib/ada/store";
 import { proposeAdaPlan } from "@/lib/ada/runtime";
 
 export const runtime = "nodejs";
@@ -11,26 +12,35 @@ const requestSchema = z.object({
   context: z.string().trim().max(12000).optional(),
 }).strict();
 
-function authorized(request: NextRequest): boolean {
-  const expected = process.env.ADA_API_TOKEN;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-
-  if (!expected || !supplied) return false;
-
-  const expectedBuffer = Buffer.from(expected);
-  const suppliedBuffer = Buffer.from(supplied);
-  return expectedBuffer.length === suppliedBuffer.length &&
-    timingSafeEqual(expectedBuffer, suppliedBuffer);
-}
-
 export async function POST(request: NextRequest) {
-  if (!authorized(request)) {
+  if (!isAdaMachineAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
   if (!process.env.OPENAI_API_KEY || !process.env.ADA_MODEL) {
     return NextResponse.json(
       { error: "ADA model provider is not configured." },
+      { status: 503 },
+    );
+  }
+
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "ADA task storage is not configured." },
+      { status: 503 },
+    );
+  }
+
+  try {
+    if (!await isAdaLedgerSchemaPresent()) {
+      return NextResponse.json(
+        { error: "ADA task ledger migration 002 is not applied." },
+        { status: 503 },
+      );
+    }
+  } catch {
+    return NextResponse.json(
+      { error: "ADA task storage is unavailable." },
       { status: 503 },
     );
   }
@@ -51,12 +61,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await proposeAdaPlan(parsed.data);
-    return NextResponse.json(result, { status: 200 });
+    const task = await proposeAdaPlan(parsed.data);
+    return NextResponse.json({ task }, { status: 201 });
   } catch {
     return NextResponse.json(
-      { error: "ADA could not produce a plan. Check server provider configuration and logs." },
-      { status: 502 },
+      { error: "ADA could not create a durable task. Confirm provider configuration and apply migration 002." },
+      { status: 503 },
     );
   }
 }

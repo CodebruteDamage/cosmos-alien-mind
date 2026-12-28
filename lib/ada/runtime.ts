@@ -1,17 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { generateAdaPlan } from "./provider";
-import type { AdaPlanRequest, AdaPlanResult } from "./types";
+import { createAdaTask } from "./store";
+import type { AdaPlanRequest } from "./types";
 
-export async function proposeAdaPlan(request: AdaPlanRequest): Promise<AdaPlanResult> {
+export async function proposeAdaPlan(request: AdaPlanRequest) {
   const result = await generateAdaPlan(request);
+  const taskId = randomUUID();
 
-  return {
-    taskId: randomUUID(),
-    status: "proposed",
+  return createAdaTask({
+    taskId,
     objective: request.objective,
-    plan: result.text,
     model: result.model,
-    executionEnabled: false,
-    createdAt: new Date().toISOString(),
-  };
+    plan: result.text,
+    evidenceDescription: [
+      "Plan-generation observation.",
+      `Model: ${result.model}.`,
+      result.responseId ? `Provider response: ${result.responseId}.` : "Provider response identifier unavailable.",
+      "The generated plan is unverified and has not been executed.",
+    ].join(" "),
+  });
 }
