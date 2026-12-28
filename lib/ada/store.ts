@@ -69,3 +69,14 @@ export async function getAdaTask(taskId: string): Promise<AdaTaskRecord | null> 
   `;
   return rows[0] ? toTask(rows[0] as TaskRow) : null;
 }
+
+/** Reports schema presence only; it does not assert migration provenance or data health. */
+export async function isAdaLedgerSchemaPresent(): Promise<boolean> {
+  const sql = getSql();
+  const rows = await sql`
+    SELECT
+      to_regclass('public.ada_task_runs') IS NOT NULL AS task_table_present,
+      to_regclass('public.ada_evidence_records') IS NOT NULL AS evidence_table_present
+  `;
+  return Boolean(rows[0]?.task_table_present && rows[0]?.evidence_table_present);
+}
