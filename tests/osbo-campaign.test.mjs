@@ -30,3 +30,19 @@ test("campaign does not silently authorize protected operations", () => {
 
 test("rejects unsupported operation and risk values", () => { const invalidOperation = { campaignId: "x", tasks: [{ ...task("a"), operation: "shell_everything" }] }; const invalidRisk = { campaignId: "x", tasks: [{ ...task("a"), risk: "unbounded" }] }; assert.ok(validateOsboPlan(invalidOperation).some(x => x.code === "INVALID_TASK")); assert.ok(validateOsboPlan(invalidRisk).some(x => x.code === "INVALID_TASK")); });
 test("rejects malformed dependency identifiers and blank titles", () => { const malformedDependency = { campaignId: "x", tasks: [{ ...task("a"), dependencies: [null] }] }; const blankTitle = { campaignId: "x", tasks: [{ ...task("a"), title: " " }] }; assert.ok(validateOsboPlan(malformedDependency).some(x => x.code === "UNKNOWN_DEPENDENCY")); assert.ok(validateOsboPlan(blankTitle).some(x => x.code === "INVALID_TASK")); });
+
+import { COSMOS_TWO_BUILD_LINES, COSMOS_SHARED_BUILD_LIFECYCLE, getOsboBuildBlockers, getOsboBuildNonBlockers, getOsboRunnableNonBlockers } from "../lib/cosmos/osbo-campaign.ts";
+test("two modular build lines share exactly one 15-stage lifecycle", () => {
+  assert.equal(COSMOS_TWO_BUILD_LINES.length, 2);
+  assert.deepEqual(COSMOS_TWO_BUILD_LINES[0].lifecycle, COSMOS_TWO_BUILD_LINES[1].lifecycle);
+  assert.equal(COSMOS_SHARED_BUILD_LIFECYCLE.length, 15);
+});
+test("blockers and non-blockers are consolidated across both lines", () => {
+  assert.ok(getOsboBuildBlockers().length >= 8);
+  assert.ok(getOsboBuildNonBlockers().length >= 3);
+});
+test("independent non-blocking work can proceed on both lines", () => {
+  assert.ok(getOsboRunnableNonBlockers("LINE-A-TRUSTED-RUNTIME").some(x => x.id === "A6-LOCAL-ADVERSARIAL"));
+  assert.ok(getOsboRunnableNonBlockers("LINE-B-OSBO-ASSURANCE").some(x => x.id === "B3-CRAFT-RECOVERY"));
+  assert.ok(getOsboRunnableNonBlockers("LINE-B-OSBO-ASSURANCE").some(x => x.id === "B7-DOCUMENTATION"));
+});
