@@ -103,3 +103,16 @@ The OSBO layer classifies failure signals and routes them to existing governance
 - Unknown failure → MANUAL_REVIEW.
 
 Every route requires evidence appropriate to the failure. Classification is not execution permission.
+
+
+## B4 canonical evidence binding increment
+
+OSBO now exposes a narrow binding check over the existing canonical Evidence adapter's `PersistedEvidenceReceipt`. The check requires the receipt's evidence ID, task, tenant, workflow, step and immutable source revision to match the expected checkpoint, and requires verified provenance, content digest, verifier identity, verification receipt and timestamp.
+
+The canonical Evidence adapter remains responsible for schema validation and the trusted B06 port remains responsible for authentication, WARP GATE scope enforcement and provenance verification. OSBO does not persist evidence or establish trust. The source revision supplied to the binding check must be resolved by the trusted caller from the immutable source commit/version.
+
+Local tests cover tenant/task substitution, source-revision mismatch, missing verifier/receipt, unverified provenance and malformed digest. This is contract-level evidence binding only; B4 remains open until the trusted B06 append path, append-only audit linkage and runtime tamper/omission tests are proven in the intended non-production environment.
+
+## A6 adversarial verifier test increment
+
+The existing Ed25519 WARP GATE verifier test suite now additionally exercises exact claim-binding mismatch, future-issued grants, non-single-use grants and replay-store failure. These tests use generated local Ed25519 keys and a deterministic replay-store fixture. They do not provision or validate the external production issuer, nor prove atomic replay behavior against the live Neon adapter.
