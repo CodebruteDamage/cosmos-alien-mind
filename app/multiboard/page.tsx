@@ -1,78 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import registry from "../../config/cosmos-multiboard.registry.json";
 import "./multiboard.css";
 
-type Board = {
-  id: string;
-  code: string;
-  name: string;
-  role: string;
-  description: string;
-  icon: string;
-  accent: string;
-  modules: string[];
-  output: string;
-};
+type Board = (typeof registry.headquarters)[number];
 
-const boards: Board[] = [
-  {
-    id: "core",
-    code: "HQ-01",
-    name: "CORE COMMAND",
-    role: "Command Center",
-    description: "Coordinates missions, shared context, agent registration, and cross-board assignments.",
-    icon: "⌘",
-    accent: "violet",
-    modules: ["Mission overview", "Agent registry", "Task orchestration", "Context coordination"],
-    output: "Command decisions and mission assignments",
-  },
-  {
-    id: "intelligence",
-    code: "HQ-02",
-    name: "INTELLIGENCE",
-    role: "Research & Discovery",
-    description: "Collects signals, investigates questions, and packages evidence for downstream decisions.",
-    icon: "⌖",
-    accent: "cyan",
-    modules: ["Discovery radar", "Research queue", "Evidence ledger", "Opportunity scanner"],
-    output: "Evidence-backed intelligence packages",
-  },
-  {
-    id: "production",
-    code: "HQ-03",
-    name: "PRODUCTION",
-    role: "Engineering Factory",
-    description: "Owns isolated builds, integration work, quality checks, and release candidates.",
-    icon: "▦",
-    accent: "amber",
-    modules: ["Build queue", "Integration lab", "Test matrix", "Release candidates"],
-    output: "Tested production assets",
-  },
-  {
-    id: "operations",
-    code: "HQ-04",
-    name: "OPERATIONS",
-    role: "Mission Control",
-    description: "Runs approved workflows, scheduled work, and operational service processes.",
-    icon: "⟁",
-    accent: "green",
-    modules: ["Workflow board", "Execution queue", "Schedule monitor", "Service operations"],
-    output: "Completed operational tasks",
-  },
-  {
-    id: "governance",
-    code: "HQ-05",
-    name: "GOVERNANCE",
-    role: "WARP GATE Authority",
-    description: "Controls policy, authorization, evidence gates, audit records, and recovery decisions.",
-    icon: "⬡",
-    accent: "magenta",
-    modules: ["WARP GATE", "Policy registry", "Qualification gates", "Audit & rollback"],
-    output: "Authorization and qualification decisions",
-  },
-];
-
+const boards: Board[] = registry.headquarters;
 const statusLegend = [
   { label: "GREEN", detail: "Implemented and evidence-verified", tone: "green" },
   { label: "AMBER", detail: "Specified, pending implementation or verification", tone: "amber" },
@@ -80,9 +14,13 @@ const statusLegend = [
 ];
 
 export default function MultiboardPage() {
-  const [activeId, setActiveId] = useState("core");
+  const [activeId, setActiveId] = useState(boards[0]?.slug ?? "");
   const [view, setView] = useState<"overview" | "registry">("overview");
-  const active = useMemo(() => boards.find((board) => board.id === activeId) ?? boards[0], [activeId]);
+  const active = boards.find((board) => board.slug === activeId) ?? boards[0];
+
+  if (!active) {
+    return <main className="mb-shell"><section className="mb-main"><div className="mb-content"><h1>COSMOS MULTIBOARD</h1><p>No headquarters are registered. Check the multiboard registry configuration.</p></div></section></main>;
+  }
 
   return (
     <main className="mb-shell">
@@ -91,14 +29,14 @@ export default function MultiboardPage() {
           <span className="mb-brand-mark">✦</span>
           <span><strong>COSMOS</strong><small>MULTIVERSE COMMAND</small></span>
         </a>
-        <div className="mb-nav-label">HEADQUARTERS / 05</div>
+        <div className="mb-nav-label">HEADQUARTERS / {String(boards.length).padStart(2, "0")}</div>
         <nav className="mb-nav" aria-label="Headquarters">
           {boards.map((board) => (
             <button
-              className={`mb-nav-item ${activeId === board.id ? "is-active" : ""}`}
+              className={`mb-nav-item ${activeId === board.slug ? "is-active" : ""}`}
               key={board.id}
-              onClick={() => { setActiveId(board.id); setView("overview"); }}
-              aria-current={activeId === board.id ? "page" : undefined}
+              onClick={() => { setActiveId(board.slug); setView("overview"); }}
+              aria-current={activeId === board.slug ? "page" : undefined}
             >
               <span className={`mb-nav-icon tone-${board.accent}`}>{board.icon}</span>
               <span className="mb-nav-copy"><strong>{board.name}</strong><small>{board.role}</small></span>
@@ -116,7 +54,7 @@ export default function MultiboardPage() {
       <section className="mb-main">
         <header className="mb-topbar">
           <div className="mb-crumb">COSMOS <span>/</span> MULTIBOARD <span>/</span> {active.code}</div>
-          <div className="mb-top-actions"><span className="mb-architecture">INDEPENDENT ARCHITECTURE</span><span className="mb-version">V1.0 · FOUNDATION</span></div>
+          <div className="mb-top-actions"><span className="mb-architecture">{registry.architecture.toUpperCase()} ARCHITECTURE</span><span className="mb-version">V{registry.version} · FOUNDATION</span></div>
         </header>
 
         <div className="mb-content">
@@ -139,9 +77,9 @@ export default function MultiboardPage() {
           {view === "overview" ? (
             <>
               <section className="mb-stats" aria-label="Multiboard status">
-                <article><span>REGISTERED HQs</span><strong>05</strong><small>Independent workspaces</small></article>
-                <article><span>GOVERNANCE TARGET</span><strong>L4</strong><small>Mandatory control layer</small></article>
-                <article><span>GLOBAL STATUS</span><strong className="tone-amber">AMBER</strong><small>Blueprint / implementation pending</small></article>
+                <article><span>REGISTERED HQs</span><strong>{String(boards.length).padStart(2, "0")}</strong><small>Independent workspaces</small></article>
+                <article><span>GOVERNANCE TARGET</span><strong>{registry.governance_target}</strong><small>Mandatory control layer</small></article>
+                <article><span>GLOBAL STATUS</span><strong className="tone-amber">AMBER</strong><small>Foundation shell / runtime pending</small></article>
               </section>
               <section className="mb-panel-grid">
                 <article className="mb-panel mb-modules">
@@ -165,7 +103,7 @@ export default function MultiboardPage() {
           ) : (
             <section className="mb-panel mb-registry">
               <div className="mb-panel-head"><div><span className="mb-section-index">04 / SYSTEM DIRECTORY</span><h2>HEADQUARTERS REGISTRY</h2></div><span className="mb-panel-mark">⌘</span></div>
-              {boards.map((board) => <button className={`mb-registry-row ${activeId === board.id ? "current" : ""}`} key={board.id} onClick={() => setActiveId(board.id)}><span className={`mb-registry-icon tone-${board.accent}`}>{board.icon}</span><span className="mb-registry-copy"><strong>{board.name}</strong><small>{board.description}</small></span><span className="mb-registry-code">{board.code}</span></button>)}
+              {boards.map((board) => <button className={`mb-registry-row ${activeId === board.slug ? "current" : ""}`} key={board.id} onClick={() => setActiveId(board.slug)}><span className={`mb-registry-icon tone-${board.accent}`}>{board.icon}</span><span className="mb-registry-copy"><strong>{board.name}</strong><small>{board.description}</small></span><span className="mb-registry-code">{board.code}</span></button>)}
             </section>
           )}
 
