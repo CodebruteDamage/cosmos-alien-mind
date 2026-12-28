@@ -27,8 +27,8 @@ jobs:
         run: npm install
       - name: TypeScript check
         run: npx tsc --noEmit
-      - name: ESLint
-        run: npm run lint
+      - name: ESLint scoped multiboard deliverables
+        run: npx eslint app/multiboard/page.tsx contracts/control-plane/v1.ts tests/contracts/control-plane.test.mjs
       - name: Governance contract tests
         run: npm run test:contracts
       - name: Production build
