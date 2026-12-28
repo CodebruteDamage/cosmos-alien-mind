@@ -5,6 +5,7 @@ on:
     branches:
       - cosmaxx/autonomous-integration-framework-v1
       - cosmaxx/phase-02-autonomous-qualification-v1
+      - cosmaxx/dual-maxx-separation-v1
   pull_request:
     branches:
       - cosmaxx/autonomous-integration-framework-v1
