@@ -29,8 +29,14 @@ function toAgent(row: AgentRow): AgentDefinition {
  * WARP GATE remains the sole authorization boundary.
  */
 export class PostgresAgentRegistry {
-  constructor(private readonly sqlFactory: () => AgentRegistrySql = () =>
-    getSql() as unknown as AgentRegistrySql) {}
+  private readonly sqlFactory: () => AgentRegistrySql;
+
+  constructor(
+    sqlFactory: () => AgentRegistrySql = () =>
+      getSql() as unknown as AgentRegistrySql,
+  ) {
+    this.sqlFactory = sqlFactory;
+  }
 
   async register(input: RegisterAgentInput): Promise<AgentDefinition> {
     const { AgentRegistry } = await import("./registry.ts");
