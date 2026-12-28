@@ -2,7 +2,7 @@ name: COSMOS Swarm Foundation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/cosmos-swarm-agent-registry]
     paths:
       - "lib/swarm/**"
       - "tests/swarm/**"
@@ -11,7 +11,7 @@ on:
       - "eslint.config.mjs"
       - ".github/workflows/swarm-foundation.yml"
   push:
-    branches: [main]
+    branches: [main, feature/cosmos-swarm-agent-registry]
     paths:
       - "lib/swarm/**"
       - "tests/swarm/**"
