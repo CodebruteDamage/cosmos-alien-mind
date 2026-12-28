@@ -46,3 +46,25 @@ test("independent non-blocking work can proceed on both lines", () => {
   assert.ok(getOsboRunnableNonBlockers("LINE-B-OSBO-ASSURANCE").some(x => x.id === "B3-CRAFT-RECOVERY"));
   assert.ok(getOsboRunnableNonBlockers("LINE-B-OSBO-ASSURANCE").some(x => x.id === "B7-DOCUMENTATION"));
 });
+
+import { classifyOsboFailure } from "../lib/cosmos/osbo-campaign.ts";
+test("CRAFT recovery routing fails closed on authorization failures", () => {
+  for (const kind of ["authorization_denied", "authorization_expired", "authorization_revoked"]) {
+    const decision = classifyOsboFailure(kind);
+    assert.equal(decision.route, "HALT");
+    assert.equal(decision.retryAllowed, false);
+  }
+});
+test("provider outage never falls back to local authorization", () => {
+  const decision = classifyOsboFailure("provider_unavailable");
+  assert.equal(decision.route, "FAIL_CLOSED");
+  assert.equal(decision.retryAllowed, "AFTER_REVALIDATION");
+});
+test("execution and verification failures route to diagnosis and re-verification", () => {
+  assert.equal(classifyOsboFailure("execution_failed").route, "CRAFT_DIAGNOSE");
+  assert.equal(classifyOsboFailure("verification_failed").route, "REWORK_AND_REVERIFY");
+});
+test("benchmark regression blocks promotion and unknown failures require review", () => {
+  assert.equal(classifyOsboFailure("benchmark_regression").route, "BLOCK_PROMOTION");
+  assert.equal(classifyOsboFailure("unknown").route, "MANUAL_REVIEW");
+});
