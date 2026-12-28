@@ -160,3 +160,28 @@ export function getOsboBuildNonBlockers(): OsboBuildItem[] {
 export function getOsboRunnableNonBlockers(id: OsboBuildLineId): OsboBuildItem[] {
   return COSMOS_TWO_BUILD_LINES.find(line => line.id === id)?.items.filter(item => item.classification === "NON_BLOCKER" && (item.state === "READY" || item.state === "IN_PROGRESS")) ?? [];
 }
+
+export type OsboFailureKind = "authorization_denied" | "authorization_expired" | "authorization_revoked" | "provider_unavailable" | "planner_invalid" | "dependency_missing" | "execution_failed" | "verification_failed" | "benchmark_regression" | "unknown";
+export interface OsboRecoveryDecision { kind: OsboFailureKind; route: "HALT" | "FAIL_CLOSED" | "REPAIR_PLAN" | "WAIT_DEPENDENCY" | "CRAFT_DIAGNOSE" | "REWORK_AND_REVERIFY" | "BLOCK_PROMOTION" | "MANUAL_REVIEW"; retryAllowed: false | "AFTER_REVALIDATION" | "AFTER_CORRECTION"; requiredEvidence: string[]; }
+export function classifyOsboFailure(kind: OsboFailureKind): OsboRecoveryDecision {
+  switch (kind) {
+    case "authorization_denied":
+    case "authorization_expired":
+    case "authorization_revoked":
+      return { kind, route: "HALT", retryAllowed: false, requiredEvidence: ["Authorization decision", "Grant identity and denial reason"] };
+    case "provider_unavailable":
+      return { kind, route: "FAIL_CLOSED", retryAllowed: "AFTER_REVALIDATION", requiredEvidence: ["Provider health evidence", "Fresh authorization validation"] };
+    case "planner_invalid":
+      return { kind, route: "REPAIR_PLAN", retryAllowed: "AFTER_CORRECTION", requiredEvidence: ["Validation errors", "Corrected plan revision"] };
+    case "dependency_missing":
+      return { kind, route: "WAIT_DEPENDENCY", retryAllowed: "AFTER_REVALIDATION", requiredEvidence: ["Dependency identity", "Passed dependency evidence"] };
+    case "execution_failed":
+      return { kind, route: "CRAFT_DIAGNOSE", retryAllowed: "AFTER_REVALIDATION", requiredEvidence: ["Execution trace", "CRAFT diagnosis", "Idempotency and authorization recheck"] };
+    case "verification_failed":
+      return { kind, route: "REWORK_AND_REVERIFY", retryAllowed: "AFTER_CORRECTION", requiredEvidence: ["Failed verification result", "Correction record", "New verification result"] };
+    case "benchmark_regression":
+      return { kind, route: "BLOCK_PROMOTION", retryAllowed: "AFTER_CORRECTION", requiredEvidence: ["Baseline comparison", "Regression analysis", "Passing repeat benchmark"] };
+    default:
+      return { kind: "unknown", route: "MANUAL_REVIEW", retryAllowed: false, requiredEvidence: ["Failure context", "Owner decision", "Audit reference"] };
+  }
+}
