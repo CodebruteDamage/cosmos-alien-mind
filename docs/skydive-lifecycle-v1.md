@@ -79,7 +79,8 @@ mission = advanceMission(mission, "planning", { actor: "skydive", reason: "Plan 
 mission = advanceMission(mission, "awaiting_authorization", { actor: "skydive", reason: "Request policy decision" });
 
 // Supply the real decision returned by WARP GATE. Never fabricate this object.
-// warpGateVerifier is constructed server-side with a pinned WARP GATE trust key.\nmission = recordAuthorization(mission, warpGateDecision, warpGateVerifier, {
+// Construct the verifier server-side with a pinned WARP GATE trust key.
+mission = recordAuthorization(mission, warpGateDecision, warpGateVerifier, {
   actor: "warp-gate",
   reason: "Policy decision received",
 });
