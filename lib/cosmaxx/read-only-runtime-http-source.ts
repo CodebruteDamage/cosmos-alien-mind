@@ -19,7 +19,7 @@ export type ReadOnlyRuntimeHttpSourceOptions = {
   timeoutMs?: number;
   maxSnapshotAgeMs?: number;
   /** Inject credentials out-of-band; this callback must never log or persist returned headers. */
-  getHeaders?: () => HeadersInit | Promise<HeadersInit>;
+  getHeaders?: () => HeadersInit;
   /** Runtime-specific, evidence-preserving response mapper. */
   mapResponse: (payload: unknown, observedAt: string) => RuntimeTelemetrySnapshot;
   fetchImpl?: typeof fetch;
@@ -91,7 +91,7 @@ export class ReadOnlyRuntimeHttpSource implements InferenceTelemetrySource {
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
-      const headers = await this.options.getHeaders?.();
+      const headers = this.options.getHeaders?.();
       if (controller.signal.aborted) throw new RuntimeTelemetrySourceError("Runtime telemetry request timed out or was cancelled.");
       const response = await this.fetchImpl(this.endpoint, {
         method: "GET",
