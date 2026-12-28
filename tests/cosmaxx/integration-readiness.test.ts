@@ -67,3 +67,19 @@ test("does not authorize or mutate candidate lifecycle", () => {
   assert.equal(result.activation_allowed, false);
   assert.equal(result.status, "READY_FOR_WARP_GATE");
 });
+
+test("rejects duplicate evidence identities across integration stages", () => {
+  const duplicated = stageResults.map((entry, index) => index === 1
+    ? { ...entry, evidence_refs: stageResults[0].evidence_refs } : entry);
+  const result = new CosmaxxIntegrationReadiness().evaluate(request({ stages: duplicated }));
+  assert.equal(result.status, "BLOCKED");
+  assert.match(result.blockers.join(" "), /Evidence reference identity collision/);
+  assert.equal(result.warp_gate_request, undefined);
+});
+
+test("rejects malformed qualification gate records", () => {
+  const malformed = { ...qualification, gates: undefined } as unknown as EngineQualification;
+  const result = new CosmaxxIntegrationReadiness().evaluate(request({ qualification: malformed }));
+  assert.equal(result.status, "BLOCKED");
+  assert.equal(result.warp_gate_request, undefined);
+});
