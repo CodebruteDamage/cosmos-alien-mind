@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test tests/swarm/agent-registry.test.ts"
+    "test": "node --experimental-strip-types --test tests/swarm/*.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
