@@ -8,7 +8,7 @@ on:
       - cosmaxx/dual-maxx-separation-v1
   pull_request:
     branches:
-      - main
+      - cosmaxx/phase-02-autonomous-qualification-v1
       - cosmaxx/autonomous-integration-framework-v1
     paths:
       - "lib/cosmaxx/**"
