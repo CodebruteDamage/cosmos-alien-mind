@@ -19,6 +19,7 @@ Implementation:
 - Uses an injected synchronous header provider; credentials are not stored or logged by this source.
 - Requires an injected runtime-specific response mapper.
 - Rejects failed HTTP responses, malformed mapper output, invalid timestamps, future samples, and stale samples.
+- Regression coverage includes timeout-triggered abort, caller cancellation, future-dated samples, malformed mapper output, redirects, non-allowlisted origins, and HTTP failures.
 - Does not probe endpoints, scan ports, start runtimes, load models, or modify runtime configuration.
 
 ## Evidence boundary
@@ -45,4 +46,4 @@ The mapper must preserve actual source identity, model/provider identifiers, sam
 
 ## Status
 
-The generic transport foundation is implemented. Runtime-specific evidence integration remains blocked on verified environment discovery. This is not a Green Card or runtime activation approval.
+The generic transport foundation and its timeout/invalid-evidence regression hardening are implemented. The prior Phase 04B commit passed GitHub Actions; the subsequent hardening commit requires its own CI result. Runtime-specific evidence integration remains blocked on verified environment discovery. This is not a Green Card or runtime activation approval.
