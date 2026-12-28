@@ -78,8 +78,12 @@ export class CosmaxxIntegrationReadiness {
     if (request?.qualification?.status !== "GREEN") {
       blockers.push("Phase 02 qualification must be GREEN before integration readiness.");
     }
-    if (request?.qualification?.gates &&
-        Object.values(request.qualification.gates).some((passed) => passed !== true)) {
+    const requiredGates = [
+      "manifest_valid", "identity_unique", "capabilities_unique",
+      "dependencies_resolved", "dependency_graph_acyclic", "evidence_present",
+    ] as const;
+    const qualificationGates = request?.qualification?.gates;
+    if (!qualificationGates || requiredGates.some((gate) => qualificationGates[gate] !== true)) {
       blockers.push("All mandatory Phase 02 qualification gates must pass.");
     }
     if (request?.target_environment !== "isolated-shadow") {
@@ -109,10 +113,14 @@ export class CosmaxxIntegrationReadiness {
       evidence.push(...entry.evidence_refs);
     }
 
-    const uniqueEvidence = [...new Map(evidence.map((ref) => [ref.id, ref])).values()];
-    if (new Set(uniqueEvidence.map((ref) => ref.id)).size !== uniqueEvidence.length) {
+    const evidenceIds = evidence.map((ref) => ref.id);
+    const evidenceIdentityCollision = new Set(evidenceIds).size !== evidenceIds.length;
+    if (evidenceIdentityCollision) {
       blockers.push("Evidence reference identity collision detected.");
     }
+    const uniqueEvidence = evidenceIdentityCollision
+      ? evidence
+      : [...new Map(evidence.map((ref) => [ref.id, ref])).values()];
 
     const blocked = blockers.some((item) =>
       item.includes("qualification") || item.includes("identity") ||
