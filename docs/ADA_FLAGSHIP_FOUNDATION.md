@@ -16,7 +16,9 @@ ADA must build on that existing Swarm foundation. It must not create a second ag
 - `lib/ada/agents.ts`: ADA specialist definitions expressed using the existing `lib/swarm/types.ts` contract; definitions are intended for the canonical Swarm registry.
 - `lib/ada/policy.ts`: fail-closed policy primitive for selected action classes.
 - `lib/ada/provider.ts`: server-only OpenAI Responses API adapter.
-- `lib/ada/runtime.ts`: plan proposal runtime.
+- `lib/ada/runtime.ts`: plan proposal runtime with durable task persistence.
+- `lib/ada/store.ts`: Neon task ledger and unverified generation-evidence writer/reader.
+- `lib/ada/auth.ts`: shared machine-token authentication helper; this is not end-user identity.
 - `app/api/ada/plan/route.ts`: token-protected, plan-only endpoint.
 - `app/api/ada/status/route.ts`: configuration and capability status.
 - `db/migrations/002_ada_foundation.sql`: optional task, evidence, and skill-proposal tables, sequenced after the Swarm registry migration.
@@ -48,21 +50,23 @@ Body:
 }
 ```
 
-The endpoint returns a proposed plan. It does not execute tools, modify files, create autonomous agents, or persist task runs yet.
+The endpoint returns a proposed plan and persists it to `ada_task_runs` with an unverified generation observation in `ada_evidence_records`. It does not execute tools, modify files, or create autonomous agents.
+
+`GET /api/ada/tasks/{taskId}` retrieves a persisted task using the same machine bearer token. Task IDs must be UUIDs. The API returns no task data without a valid token.
 
 `GET /api/ada/status` reports configuration and deliberately exposes the current capability limits.
 
 ## Governance boundary
 
-The policy module is only a local fail-closed primitive. It is not a production WARP GATE integration. No tool execution is enabled in this branch. Network writes, local writes, publishing, deletion, financial operations, and identity/access changes require explicit human approval in the policy contract. Sandbox execution fails closed unless a sandbox is explicitly available.
+The policy module is only a local fail-closed primitive. It is not a production WARP GATE integration. No tool execution is enabled in this branch. The current shared bearer token is machine-to-machine access only; it does not provide user identity, per-user tenancy, or end-user session security. Network writes, local writes, publishing, deletion, financial operations, and identity/access changes require explicit human approval in the policy contract. Sandbox execution fails closed unless a sandbox is explicitly available.
 
 WARP GATE remains the sole authorization authority. The ADA policy primitive must be replaced by or delegated to the existing WARP GATE decision interface before any real tool adapters are enabled.
 
 ## Required next milestones
 
-1. Add real authentication, per-user authorization, rate limiting, and abuse controls before exposing any user-facing AI endpoint.
+1. Add real end-user authentication, per-user authorization, rate limiting, and abuse controls before exposing any user-facing AI endpoint.
 2. Integrate the authoritative WARP GATE decision API; do not introduce a parallel policy authority.
-3. Persist task runs and evidence using the migration after review and manual application.
+3. Review and apply `db/migrations/002_ada_foundation.sql`; verify both ledger tables exist before enabling plan generation.
 4. Register ADA specialist definitions through the canonical Swarm registry.
 5. Add bounded tool adapters with allowlists, sandboxing, timeouts, idempotency, audit records, and rollback.
 6. Implement durable orchestration and specialist execution only after capability and failure tests exist.
