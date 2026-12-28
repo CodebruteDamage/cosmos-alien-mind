@@ -74,7 +74,7 @@ This repository change does not provision the WARP GATE issuer, service credenti
 This increment supplies a stateless orchestration planner and tests. It is not evidence that the complete GREEN integration campaign has executed. Full campaign qualification requires the external prerequisites and runtime integration tests listed above.
 ## Two-line modular execution
 
-Both build lines reuse one 15-stage lifecycle; no second lifecycle engine or authority is introduced.
+Both build lines reuse one 15-stage lifecycle; no second lifecycle engine or authority is introduced. The canonical build-line registry and lifecycle are owned by `lib/cosmos/osbo-campaign.ts`; do not recreate them in a parallel module or registry.
 
 ### Line A — Trusted Runtime and Authorization
 **Blockers:** A1 trusted issuer/key/rotation/revocation provisioning; A2 verified identity and active-membership role/scope mapping; A3 tenant/subject context and runtime-role RLS proof; A4 durable lifecycle/audit persistence and atomic replay proof; A5 provider attestation and exact grant-bound dispatch.
