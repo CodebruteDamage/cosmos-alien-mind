@@ -4,13 +4,14 @@ on:
   push:
     branches:
       - cosmaxx/autonomous-integration-framework-v1
+      - cosmaxx/phase-02-autonomous-qualification-v1
   pull_request:
     branches:
-      - cosmaxx/phase-01-hardening-v1
+      - cosmaxx/autonomous-integration-framework-v1
     paths:
       - "lib/cosmaxx/**"
       - "tests/cosmaxx/**"
-      - "docs/cosmaxx-autonomous-integration-v1.md"
+      - "docs/cosmaxx-*.md"
       - ".github/workflows/cosmaxx-autonomous-integration.yml"
       - "package.json"
       - "tsconfig.cosmaxx-tests.json"
