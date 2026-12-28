@@ -11,7 +11,7 @@ import {
   recordAuthorization,
   startExecution,
 } from "../lib/skydive";
-import type { AuthorizationDecision, MissionEvidence, MissionRecord } from "../lib/skydive";
+import type { AuthorizationDecision, AuthorizationVerifier, MissionEvidence, MissionRecord } from "../lib/skydive";
 
 function mission(): MissionRecord {
   return createMission({
@@ -43,11 +43,19 @@ const approval: AuthorizationDecision = {
   risk: "low",
   permittedActions: ["inspect"],
   reason: "Approved for read-only inspection",
+  issuer: "cosmos-warp-gate",
+  audience: "cosmos-skydive",
+  nonce: "nonce-test-1",
+  signature: "test-signature",
+};
+
+const testVerifier: AuthorizationVerifier = {
+  verify: (decision) => decision.signature === "test-signature" && decision.issuer === "cosmos-warp-gate" && decision.audience === "cosmos-skydive",
 };
 
 test("mission follows the governed happy path and closes only with verification evidence", () => {
   let m = toAuthorization(mission());
-  m = recordAuthorization(m, approval, { actor: "warp-gate", reason: "approved" });
+  m = recordAuthorization(m, approval, testVerifier, { actor: "warp-gate", reason: "approved" });
   m = startExecution(m, { actor: "skydive", reason: "begin authorized work" });
   m = completeObservation(m, { actor: "rdc", reason: "state captured" });
   m = beginVerification(m, { actor: "skydive", reason: "verify expected state" });
@@ -83,7 +91,7 @@ test("authorization already expired at decision-recording time is rejected", () 
   const m = toAuthorization(mission());
   const expired = { ...approval, expiresAt: "2000-01-01T00:00:00.000Z" };
   assert.throws(
-    () => recordAuthorization(m, expired, {
+    () => recordAuthorization(m, expired, testVerifier, {
       actor: "warp-gate",
       reason: "stale approval",
       at: "2026-12-28T00:00:00.000Z",
@@ -98,7 +106,7 @@ test("authorization that expires after recording is rejected before execution", 
     ...approval,
     expiresAt: "2026-12-28T01:00:00.000Z",
   };
-  m = recordAuthorization(m, validAtRecord, {
+  m = recordAuthorization(m, validAtRecord, testVerifier, {
     actor: "warp-gate",
     reason: "approval valid at record time",
     at: "2026-12-28T00:00:00.000Z",
@@ -129,7 +137,7 @@ test("out-of-scope discoveries are closed with explicit audit evidence", () => {
 
 test("a denied WARP GATE decision rejects the mission", () => {
   const denied = { ...approval, approved: false, permittedActions: [], reason: "Policy denied" };
-  const m = recordAuthorization(toAuthorization(mission()), denied, {
+  const m = recordAuthorization(toAuthorization(mission()), denied, testVerifier, {
     actor: "warp-gate",
     reason: "denied",
   });
@@ -151,4 +159,27 @@ test("invalid lifecycle transitions are rejected", () => {
     actor: "test",
     reason: "skip gates",
   }), /Invalid mission transition/);
+});
+
+
+test("unsigned or untrusted WARP GATE decisions cannot authorize a mission", () => {
+  const forged = { ...approval, signature: "forged" };
+  assert.throws(
+    () => recordAuthorization(toAuthorization(mission()), forged, testVerifier, {
+      actor: "warp-gate",
+      reason: "forged approval",
+    }),
+    /signature verification failed/,
+  );
+});
+
+test("WARP GATE verifier enforces issuer and audience claims", () => {
+  const wrongAudience = { ...approval, audience: "another-service" };
+  assert.throws(
+    () => recordAuthorization(toAuthorization(mission()), wrongAudience, testVerifier, {
+      actor: "warp-gate",
+      reason: "wrong audience",
+    }),
+    /signature verification failed/,
+  );
 });
