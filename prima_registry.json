@@ -1,0 +1,70 @@
+{
+  "registry_version": "1.0.0",
+  "system": "PRIMA Unified System",
+  "governing_rules": [
+    "AXIOM_6_NEVER_DUPLICATE",
+    "EVIDENCE_ONLY",
+    "ONE_UNIFIED_GOVERNANCE",
+    "ONE_UNIFIED_PERSISTENCE",
+    "TWO_BRANCHES_ONLY"
+  ],
+  "branches": [
+    {
+      "id": "PRIMA_JOB_OPS",
+      "status": "implementation",
+      "scope": "Resume intake through verified recruiter initial-interview booking"
+    },
+    {
+      "id": "MICRO_STORES",
+      "status": "implementation",
+      "scope": "Inventory, pricing, sales, income/outcome and reorder alerts"
+    }
+  ],
+  "shared_components": [
+    {
+      "id": "cosmos_neon_adapter",
+      "path": "lib/db.ts",
+      "status": "existing_reused",
+      "purpose": "Server-side Neon database connection"
+    },
+    {
+      "id": "prima_access_guard",
+      "path": "lib/prima-auth.ts",
+      "status": "new",
+      "purpose": "Shared server-side access guard"
+    },
+    {
+      "id": "prima_audit_events",
+      "path": "db/schema.sql",
+      "status": "new",
+      "purpose": "Evidence and audit trail"
+    },
+    {
+      "id": "prima_registry",
+      "path": "prima_registry.json",
+      "status": "new",
+      "purpose": "Canonical registry; update before adding components"
+    }
+  ],
+  "branch_components": [
+    {
+      "id": "job_applicant_intake_api",
+      "path": "app/api/prima/jobs/route.ts",
+      "status": "new",
+      "branch": "PRIMA_JOB_OPS"
+    },
+    {
+      "id": "micro_store_operations_api",
+      "path": "app/api/prima/stores/route.ts",
+      "status": "new",
+      "branch": "MICRO_STORES"
+    }
+  ],
+  "duplicate_policy": "Prescan this registry and existing source tree before every component addition. Reuse exact match, adapt closest match, add only when no suitable match exists, then register immediately.",
+  "evidence_policy": "Never represent an unverified external action, recruiter response, booking, sale, inventory movement, or stock state as real.",
+  "last_prescan": {
+    "repository": "CodebruteDamage/cosmos-alien-mind",
+    "branch": "main",
+    "result": "No existing prima_registry.json or PRIMA branch APIs found in inspected tree; existing Neon adapter reused."
+  }
+}
