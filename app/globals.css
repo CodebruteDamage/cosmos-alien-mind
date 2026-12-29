@@ -26,7 +26,7 @@
 .prima-tabs button{border:0;border-radius:9px;padding:12px 8px;background:transparent;color:#9eacc0;font-weight:700}
 .prima-tabs button.active{background:#a5f3fc;color:#082f49}
 .prima-section{padding:22px 0}
-.prima-section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:4px 0 17px}
+.prima-section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:4px 0 17px}
 .prima-section-heading h2{font-size:25px;margin:7px 0 4px}
 .prima-section-heading p{margin:0;color:#93a2b7;font-size:13px}
 .prima-count{font-size:11px;color:#a5f3fc;border:1px solid #245264;padding:6px 9px;border-radius:30px;white-space:nowrap}
