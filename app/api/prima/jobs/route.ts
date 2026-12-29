@@ -67,20 +67,23 @@ export async function POST(request: NextRequest) {
     const sql = getSql();
     const terms = extractEvidenceTerms(parsed.data.resumeText);
     const rows = await sql`
-      INSERT INTO prima_applicants
-        (full_name, email, phone, resume_text, target_role, evidence_terms, status, owner, next_action)
-      VALUES
-        (${parsed.data.fullName}, ${parsed.data.email}, ${parsed.data.phone ?? null},
-         ${parsed.data.resumeText}, ${parsed.data.targetRole}, ${JSON.stringify(terms)}::jsonb,
-         'INTAKE_RECEIVED', 'AI', 'Validate resume evidence and identify verified job matches')
-      RETURNING id, full_name, email, target_role, status, owner, next_action, deadline, created_at
+      WITH created AS (
+        INSERT INTO prima_applicants
+          (full_name, email, phone, resume_text, target_role, evidence_terms, status, owner, next_action)
+        VALUES
+          (${parsed.data.fullName}, ${parsed.data.email}, ${parsed.data.phone ?? null},
+           ${parsed.data.resumeText}, ${parsed.data.targetRole}, ${JSON.stringify(terms)}::jsonb,
+           'INTAKE_RECEIVED', 'AI', 'Validate resume evidence and identify verified job matches')
+        RETURNING id, full_name, email, target_role, status, owner, next_action, deadline, created_at
+      ), audit AS (
+        INSERT INTO prima_audit_events (branch, entity_type, entity_id, event_type, evidence)
+        SELECT 'PRIMA_JOB_OPS', 'applicant', id, 'RESUME_INTAKE_RECEIVED',
+               ${JSON.stringify({ source: "user_submission", evidence_terms: terms, external_submission: false })}::jsonb
+        FROM created RETURNING id
+      )
+      SELECT created.* FROM created
     `;
     const applicant = rows[0];
-    await sql`
-      INSERT INTO prima_audit_events (branch, entity_type, entity_id, event_type, evidence)
-      VALUES ('PRIMA_JOB_OPS', 'applicant', ${applicant.id}, 'RESUME_INTAKE_RECEIVED',
-        ${JSON.stringify({ source: "user_submission", evidence_terms: terms, external_submission: false })}::jsonb)
-    `;
     return NextResponse.json({ applicant, extractedEvidenceTerms: terms, externalApplicationSubmitted: false }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Applicant intake failed. Confirm the PRIMA schema is applied." }, { status: 503 });
