@@ -44,19 +44,25 @@
       "path": "prima_registry.json",
       "status": "new",
       "purpose": "Canonical registry; update before adding components"
+    },
+    {
+      "id": "prima_two_branch_ui",
+      "path": "app/page.tsx",
+      "status": "implemented",
+      "purpose": "Mobile-first Job Ops and Micro Stores interface"
     }
   ],
   "branch_components": [
     {
       "id": "job_applicant_intake_api",
       "path": "app/api/prima/jobs/route.ts",
-      "status": "new",
+      "status": "implemented",
       "branch": "PRIMA_JOB_OPS"
     },
     {
       "id": "micro_store_operations_api",
       "path": "app/api/prima/stores/route.ts",
-      "status": "new",
+      "status": "implemented",
       "branch": "MICRO_STORES"
     }
   ],
@@ -65,6 +71,6 @@
   "last_prescan": {
     "repository": "CodebruteDamage/cosmos-alien-mind",
     "branch": "main",
-    "result": "No existing prima_registry.json or PRIMA branch APIs found in inspected tree; existing Neon adapter reused."
+    "result": "Existing Neon adapter and app foundation reused. No prior PRIMA registry or branch modules found in inspected source tree; new components registered."
   }
 }
