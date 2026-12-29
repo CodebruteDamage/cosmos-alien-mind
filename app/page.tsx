@@ -150,9 +150,10 @@ export default function Home() {
             <h3>Applicant queue</h3>
             {applicants.length === 0 ? <p className="prima-muted">Wala pang applicant records.</p> : applicants.map(a => (
               <article className="prima-record" key={a.id}>
-                <div><strong>{a.full_name}</strong><small>{a.target_role} · {a.email}</small></div>
                 <span className="prima-status">{a.status}</span>
-                <p>Next: {a.next_action}</p><small>Owner: {a.owner} · Deadline: {a.deadline ? new Date(a.deadline).toLocaleString() : "Not assigned"}</small>
+                <p>Next action: {a.next_action}</p>
+                <small>Owner: {a.owner}</small>
+                <small>Deadline: {a.deadline ? new Date(a.deadline).toLocaleString() : "Not assigned"}</small>
               </article>
             ))}
           </div>
