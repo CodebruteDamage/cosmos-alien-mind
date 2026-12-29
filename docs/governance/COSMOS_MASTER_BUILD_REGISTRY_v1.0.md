@@ -190,3 +190,131 @@ A PR may be merged only after its required gates are met and its dependency chai
 - No existing source file, production database, credential, or deployment was changed.
 - This registry is an initial inventory and governance artifact. It must be updated as PRs are reviewed, superseded, merged, or rejected.
 - Any implementation that contradicts this registry must be reconciled through a documented change rather than silently creating a second owner.
+
+
+## 10. Unified capability absorption and full-auto execution baseline
+
+**Decision:** This section consolidates the capability comparison and the unified full-auto execution plan into this registry. It does not create a second directive, registry, task ledger, executor, evidence store, authorization authority, or certification authority. The existing Green Card / CUGC and G0–G9 standards remain the qualification authority.
+
+### 10.1 Absorption rule
+
+Select the strongest existing implementation by verified behavior, source quality, security boundary, tests, maintainability, and integration compatibility—not by feature count, PR title, or claimed autonomy level.
+
+For each capability, use this order:
+
+1. **REUSE** an existing capability when its contract and verified behavior satisfy the requirement.
+2. **REPAIR** the canonical capability when a defect or missing acceptance requirement is identified.
+3. **ABSORB** a non-duplicate feature or stronger implementation into the canonical owner, preserving provenance and tests.
+4. **RECYCLE** redundant implementation details, documentation, or tests into the canonical path; do not preserve a second runtime owner.
+5. **ISOLATE / DEFER** a capability when its trust boundary or dependency is not ready.
+6. **INTRODUCE** new code only when the registry proves no existing capability can satisfy the requirement and the change is approved within scope.
+
+No PR is selected for merge solely because its design is stronger. Branch ancestry, exact source diff, migrations, CI, security properties, and integration tests must be checked on the proposed commit.
+
+### 10.2 Canonical capability map — candidate ownership, not acceptance
+
+| Responsibility | Strongest existing candidate | Canonical treatment | Acceptance boundary |
+|---|---|---|---|
+| GREEN / BLUE policy and certification lifecycle | PR #38 CUGC | Retain as qualification-policy implementation candidate; align with existing G0–G9 and Human Gate | Certification logic must consume implementation evidence; it cannot self-certify or authorize deployment |
+| Campaign planning and dependency scheduling | PR #41 OSBO | Use as orchestration planner; no separate task ledger, executor, evidence store, or authorization authority | Planner schedules only passed dependencies; protected execution is separately authorized at the trusted host |
+| Bounded step execution | PR #4 workflow runtime | Reuse execution contracts and bounded retry/timeout/idempotency semantics in the canonical runtime | Add durable state, cancellation guarantees, tenant identity, host authorization, and recovery evidence before production use |
+| Mission lifecycle and scope closure | PR #43 SKYDIVE | Reuse lifecycle/state-transition and out-of-scope closure contract | Repair failed lifecycle test; verify authorization provenance and evidence-backed closure |
+| Agent identity and registry | PR #40 with PR #47 tests | One canonical Swarm registry; absorb #47 contract tests into its acceptance suite | Identity, version, capability, status, permissions, revocation and persistence must be verified |
+| Durable task state | PR #48 ADA, dependent on #42/#40 | Reuse the existing task ledger; do not create a parallel OSBO campaign ledger | Durable transitions, event integrity, idempotency, access control and recovery tests |
+| Reasoning coordination | PR #16 dual-core coordinator | Keep as one reasoning coordination subsystem | Provider contracts, routing, fallback, model identity and failure tests; no authorization role |
+| Intelligence/inference measurement | PR #46 Dual MAXX | Reuse independent inference and intelligence report validation | Source provenance, trace correlation, dataset/rubric versioning, privacy controls and reproducible metrics |
+| Shadow execution and rollback | PR #49 COSMAXX Phase 04 | Absorb rollback contract and evidence format into canonical recovery path | In-memory fixture is insufficient; prove rollback against isolated durable state and real adapter boundaries |
+| Authorization and protected dispatch | Existing WARP GATE/P4/M6 lineage (#15, #22, #29, #32, #33, #35) | Preserve WARP GATE as the only authorization authority; select one source lineage after ancestry and security reconciliation | Trusted issuer, task/actor/tenant/scope/parameter binding, signature, expiry, revocation, atomic replay protection and exact dispatch proof |
+
+The table records a comparative architectural decision. It does not claim that any listed PR is merged, production-integrated, or GREEN.
+
+### 10.3 Duplicate and conflict dispositions
+
+| Existing work | Required disposition |
+|---|---|
+| #29 / #32 / #33 P4 paths | Reconcile into one canonical P4/WARP GATE lineage. Do not merge duplicate paths or assume they are independent implementations. |
+| #30 / #35 tenant context | Treat as a blocking trust-boundary conflict. Caller-controlled PostgreSQL custom GUC values alone do not establish authenticated tenant identity. |
+| #34 / #36 / #37 Attention and awareness | Establish one canonical owner per overlapping file and contract before integration. |
+| #40 / #47 Swarm registry | One registry implementation; absorb #47 tests rather than maintain a competing registry. |
+| #42 / #48 ADA | One ADA task ledger lineage; verify dependency on the canonical Swarm foundation. |
+| #11 / #17 / #44 / #45 / #46 / #49 COSMAXX | Reconcile into one phased COSMAXX lifecycle and one runtime/recovery contract. |
+| #4 / #41 / #43 workflow, orchestration and mission lifecycle | Keep distinct responsibilities with explicit interfaces: executor, planner and mission-state controller. No duplicate execution or task authority. |
+| #38 and prior G0–G9 / Human Gate | CUGC supplies certification lifecycle; existing G0–G9 and Human Gate remain qualification controls. One final qualification record. |
+
+### 10.4 One unified full-auto campaign
+
+The single execution loop is:
+
+`LOAD DIRECTIVE → PRESCAN → RECONCILE → PLAN → AUTHORIZE → EXECUTE → VERIFY → REMEDIATE → QUALIFY → REPORT`
+
+1. **Load:** read this registry, sealed directive, scope, exclusions, and current approved permissions.
+2. **Prescan:** inspect all registered repositories, PRs, branches, source files, schemas, migrations, CI, test reports and existing evidence. Record exact refs and timestamps.
+3. **Reconcile:** classify each item as REUSE, REPAIR, ABSORB, RECYCLE, ISOLATE or DEFER. Identify one canonical owner and dependency graph per capability.
+4. **Plan:** OSBO may construct the ordered campaign from the registry and task ledger. Missing or failed dependencies are not schedulable.
+5. **Authorize:** WARP GATE independently evaluates each protected operation. Authorization must be fresh and bound to the exact task, actor, tenant, action, scope and parameters.
+6. **Execute:** the canonical bounded executor invokes only registered capabilities within explicit budgets, deadlines, retry policy and idempotency controls.
+7. **Verify:** capture postconditions and source-linked evidence. An action response, generated plan, CI badge, mock, or documentation update is not completion proof.
+8. **Remediate:** route failures to the existing canonical owner; preserve prior evidence and blocker history; rerun affected regression tests.
+9. **Qualify:** CUGC evaluates implementation evidence; METR provides reproducible measurements; Human Gate records the final qualification decision.
+10. **Report:** update this registry and produce one consolidated result with accepted capabilities, unresolved blockers, evidence references and authorization history.
+
+### 10.5 Autonomous permission boundary
+
+**Permitted within existing connected permissions:** read-only inspection, diff and dependency analysis, test execution in authorized non-production environments, documentation/evidence preparation, and changes on explicitly authorized working branches.
+
+**Require explicit operation-specific authorization:** shared-interface changes, dependency upgrades, schema/migration changes, changes to security-sensitive code, protected branch updates, and actions with cross-repository side effects.
+
+**Remain blocked without separate explicit approval:** production database migrations, production deployment or activation, secret/credential provisioning or rotation, destructive data changes, protected merges/releases, and disabling security controls.
+
+A general approval to run this campaign does not constitute authorization for every protected operation. WARP GATE must independently validate each protected action. If the required authorization, trusted identity, environment, or rollback capability is unavailable, fail closed and record the blocker.
+
+### 10.6 Mandatory execution invariants
+
+- One master build registry; one ordered campaign queue.
+- One canonical owner per capability; separate ledgers only for distinct responsibilities already established in source.
+- No parallel duplicate implementation or competing authority.
+- No fabricated test, benchmark, runtime, location, identity, or completion evidence.
+- No GREEN status from design-only work, mocks, or isolated tests when integration is required.
+- No retry of a side effect without checking durable state and idempotency.
+- No automatic promotion from implementation GREEN to independent certification or production readiness.
+- Preserve provenance, commit SHA, test run, evidence digest/reference, actor, authorization decision and disposition for every accepted change.
+- Stop or escalate on repeated failures, unknown trust state, scope conflict, missing permissions, or unsafe recovery.
+- Do not expand beyond the existing COSMOS scope.
+
+### 10.7 Unified acceptance queue
+
+| Order | Work package | Required exit evidence | State |
+|---:|---|---|---|
+| 0 | Freeze baseline and record exact repository/PR heads | Timestamped inventory and source refs | PENDING |
+| 1 | Resolve tenant identity and RLS trust boundary (#30/#35) | Adversarial cross-tenant and context-forgery tests; least-privilege role proof | BLOCKED |
+| 2 | Prove WARP GATE issuer-to-executor chain (#15/#22/#29/#32/#33/#35) | Signed task-bound grant, expiry/revocation, atomic replay rejection, exact dispatch and immutable audit evidence | BLOCKED |
+| 3 | Reconcile P4/M6 ancestry and duplicate branches | One canonical base SHA and one P4 implementation lineage | PENDING |
+| 4 | Validate migration and runtime database permissions | Disposable-database apply/rollback, RLS coverage, grants and recovery evidence | PENDING |
+| 5 | Repair N6 and security workflow failures | Passing exact-head security workflow and independent trust-boundary verification | BLOCKED |
+| 6 | Consolidate Swarm and ADA (#40/#42/#47/#48) | One registry and ledger; contract, persistence, authorization and recovery tests | PENDING |
+| 7 | Integrate OSBO, SKYDIVE and bounded executor (#41/#43/#4) | One campaign planner, one mission lifecycle, one executor; durable state and fail-closed authorization | PENDING |
+| 8 | Consolidate COSMAXX, Dual MAXX and rollback (#11/#17/#44/#45/#46/#49) | One phase lifecycle, reproducible independent measurements and isolated durable rollback proof | PENDING |
+| 9 | Reconcile remaining registered capabilities | Owner, contract, dependency and acceptance evidence for each in-scope item | PENDING |
+| 10 | Run integrated reliability, security and recovery suite | Exact commit-linked test reports; no unresolved critical/major blockers | PENDING |
+| 11 | CUGC, METR and Human Gate qualification | Independent assessment and recorded decision against G0–G9 | NOT STARTED |
+
+### 10.8 Completion and status rules
+
+The campaign is complete only when every in-scope capability is accounted for, duplicate/conflicting owners are resolved, required implementation is integrated, applicable security and reliability tests pass, and independent qualification evidence is recorded.
+
+- **RED:** failed, unsafe, missing, or blocked.
+- **AMBER:** implementation or evidence is incomplete.
+- **GREY:** not yet assessed or evidence unavailable.
+- **GREEN — Implementation:** approved scope implemented and required implementation evidence accepted.
+- **CERTIFIED GREEN:** independent CUGC/G0–G9 and Human Gate qualification completed.
+- **PRODUCTION AUTHORIZED:** separate WARP GATE and human authorization for the named release/environment.
+
+These states must never be conflated. The current campaign remains **NOT CERTIFIED GREEN** until the evidence exists.
+
+### 10.9 Change-control record
+
+- User authorized the unified capability comparison to be consolidated into the existing master registry and one implementation/acceptance queue.
+- This update is confined to the existing registry branch and PR #50.
+- No PR is merged, closed, retargeted, or approved by this update.
+- No production database, credential, deployment, or external runtime is changed.
+- The earlier comparison is a targeted review of selected high-value PRs; all remaining source and branch ancestry checks must be completed during P0 prescan.
