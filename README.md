@@ -37,3 +37,26 @@ Import this repository into Vercel (or connect it to the existing Cosmos deploym
 - This MVP does not yet authenticate users. Do not store sensitive/private conversations or expose the public write endpoint as a production service until authentication, authorization, rate limiting, and abuse protection are added.
 - The health route returns only generic failure status; it does not expose credentials.
 - Real AI inference should be added as a server-side provider adapter with secret keys held only in server environment variables.
+
+
+## PRIMA Unified System
+
+PRIMA is implemented inside this repository with exactly two operational branches:
+
+- **PRIMA JOB OPS** — evidence-first applicant intake and applicant status tracking.
+- **MICRO STORES** — inventory, recorded sales, daily revenue, puhunan, tubo, and reorder levels.
+
+Shared controls include a canonical `prima_registry.json`, one Neon persistence layer, an audit event ledger, and a server-side access guard. The existing `lib/db.ts` Neon adapter is reused.
+
+### Configure PRIMA
+
+1. Apply the additive SQL in `db/schema.sql` to the intended Neon database.
+2. Configure `DATABASE_URL` and a unique random `PRIMA_ACCESS_TOKEN` (at least 32 characters) as server-side environment variables.
+3. Do not expose either value with a `NEXT_PUBLIC_` prefix.
+4. Use the PRIMA access token in the dashboard's session-only access prompt.
+
+### Current automation boundary
+
+Applicant resume intake and evidence-term extraction are implemented. Job discovery, source verification, match evaluation, ATS submission, recruiter follow-up and calendar booking still require verified job-source, email and calendar integrations plus explicit action policies. The system must not claim an application was submitted or an interview was booked without provider confirmation.
+
+Store inventory creation and sale recording are implemented. Sale recording decrements stock in the same SQL statement and computes revenue, cost and gross profit from stored item prices. The database is authoritative; no demo sales or seeded inventory are inserted.
