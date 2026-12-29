@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
         RETURNING id, name, cost_price, selling_price
       )
       INSERT INTO micro_store_sales (item_id, item_name, quantity, unit_cost, unit_price, revenue, cost_total, profit, sold_at)
-      SELECT id, name, cost_price, selling_price, ${sale.quantity},
+      SELECT id, name, ${sale.quantity}, cost_price, selling_price,
              selling_price * ${sale.quantity}, cost_price * ${sale.quantity},
              (selling_price - cost_price) * ${sale.quantity},
              COALESCE(${sale.soldAt ?? null}::timestamptz, NOW())
