@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cosmos Alien Mind",
-  description: "Cosmos AI personal assistant and control dashboard.",
+  title: "PRIMA — Unified Operations",
+  description: "PRIMA Job Ops and Micro Stores under COSMOS governance.",
 };
 
 export const viewport: Viewport = {
