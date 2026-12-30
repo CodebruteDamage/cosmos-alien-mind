@@ -6,7 +6,7 @@ on:
       - cosmaxx/craft-lifecycle-integration-v1
   pull_request:
     branches:
-      - main
+      - cosmaxx/autonomous-integration-framework-v1
     paths:
       - "lib/cosmaxx/**"
       - "engines/craft/**"
