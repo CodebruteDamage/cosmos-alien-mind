@@ -1,0 +1,41 @@
+name: COSMAXX CRAFT Lifecycle Integration
+
+on:
+  push:
+    branches:
+      - cosmaxx/craft-lifecycle-integration-v1
+  pull_request:
+    branches:
+      - cosmaxx/autonomous-integration-framework-v1
+    paths:
+      - "lib/cosmaxx/**"
+      - "engines/craft/**"
+      - "tests/cosmaxx/**"
+      - "docs/cosmaxx-craft-lifecycle-integration-v1.md"
+      - "package.json"
+      - ".github/workflows/cosmaxx-craft-lifecycle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: CRAFT and adapter tests
+        run: npm run test:craft
+      - name: COSMAXX regression suite
+        run: npm run test:cosmaxx
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build

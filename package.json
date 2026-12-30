@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:cosmaxx": "tsc -p tsconfig.cosmaxx-tests.json --outDir /tmp/cosmaxx-test-build && node --test /tmp/cosmaxx-test-build/tests/cosmaxx/*.test.js"
+    "test:cosmaxx": "tsc -p tsconfig.cosmaxx-tests.json --outDir /tmp/cosmaxx-test-build && node --test /tmp/cosmaxx-test-build/tests/cosmaxx/*.test.js && npm run test:craft",
+    "test:craft": "node --test engines/craft/tests/*.test.mjs tests/cosmaxx/craft-adapter.integration.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",

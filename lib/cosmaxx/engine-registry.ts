@@ -49,6 +49,11 @@ export interface EngineLifecycleAuthorization {
   authorize(request: EngineAuthorizationRequest): Promise<EngineAuthorizationDecision>;
 }
 
+export interface EngineRegistryPersistence {
+  load(): Promise<{ version: number; snapshot: { engines: RegisteredEngine[] } } | null>;
+  compareAndSwap(expectedVersion: number, snapshot: { engines: RegisteredEngine[] }, actor?: string): Promise<number | null>;
+}
+
 export type RegisteredEngine = {
   manifest: EngineManifest;
   state: EngineLifecycleState;
@@ -135,8 +140,85 @@ function validateManifest(manifest: EngineManifest): string[] {
  */
 export class CosmaxxEngineRegistry {
   private readonly engines = new Map<string, RegisteredEngine>();
+  private persistenceVersion = 0;
+  private initialized = false;
+  private mutationQueue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly authorization: EngineLifecycleAuthorization) {}
+  constructor(
+    private readonly authorization: EngineLifecycleAuthorization,
+    private readonly persistence?: EngineRegistryPersistence,
+  ) {}
+
+  /**
+   * Restore the canonical snapshot before accepting durable mutations.
+   * Hydration validates the complete snapshot and never invokes WARP GATE:
+   * restoring previously authorized metadata is not a new lifecycle transition.
+   */
+  async initialize(): Promise<void> {
+    if (!this.persistence) {
+      this.initialized = true;
+      return;
+    }
+    const loaded = await this.persistence.load();
+    const restored = loaded?.snapshot.engines ?? [];
+    const next = new Map<string, RegisteredEngine>();
+    for (const entry of restored) {
+      const errors = validateManifest(entry?.manifest as EngineManifest);
+      if (errors.length || !ENGINE_LIFECYCLE_STATES.includes(entry.state) ||
+          !isNonEmptyString(entry.registered_at) || !Number.isFinite(Date.parse(entry.registered_at)) ||
+          !isNonEmptyString(entry.updated_at) || !Number.isFinite(Date.parse(entry.updated_at)) ||
+          (entry.last_decision_id !== undefined && !isNonEmptyString(entry.last_decision_id)) ||
+          next.has(entry.manifest.engine_id)) {
+        throw new Error("Stored COSMAXX registry snapshot failed validation.");
+      }
+      next.set(entry.manifest.engine_id, structuredClone(entry));
+    }
+    const capabilities = new Map<string, string>();
+    for (const entry of next.values()) {
+      if (entry.state === "RETIRED") continue;
+      for (const capability of entry.manifest.capabilities) {
+        const owner = capabilities.get(capability);
+        if (owner) throw new Error(`Stored capability collision: ${capability} (${owner}, ${entry.manifest.engine_id}).`);
+        capabilities.set(capability, entry.manifest.engine_id);
+      }
+    }
+    this.engines.clear();
+    for (const [id, entry] of next) this.engines.set(id, entry);
+    this.persistenceVersion = loaded?.version ?? 0;
+    this.initialized = true;
+  }
+
+  private async withMutationLock<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.mutationQueue;
+    let release!: () => void;
+    this.mutationQueue = new Promise<void>((resolve) => { release = resolve; });
+    await previous;
+    try { return await operation(); } finally { release(); }
+  }
+
+  private async persistSnapshot(actor: string): Promise<void> {
+    if (!this.persistence) return;
+    const snapshot = { engines: this.list() };
+    const nextVersion = await this.persistence.compareAndSwap(this.persistenceVersion, snapshot, actor);
+    if (nextVersion === null) throw new Error("Registry persistence conflict; reload required.");
+    this.persistenceVersion = nextVersion;
+  }
+
+  /** Durable registration. Use this instead of register() when persistence is configured. */
+  async registerDurable(manifest: EngineManifest, evidenceRefs: EngineEvidenceReference[]): Promise<RegisteredEngine> {
+    return this.withMutationLock(async () => {
+      if (!this.persistence) throw new Error("Registry persistence is not configured.");
+      if (!this.initialized) throw new Error("Registry must be initialized before durable mutations.");
+      const entry = this.register(manifest, evidenceRefs);
+      try {
+        await this.persistSnapshot("cosmaxx-engine-registry");
+        return entry;
+      } catch (error) {
+        this.engines.delete(manifest.engine_id);
+        throw error;
+      }
+    });
+  }
 
   assessRegistration(manifest: EngineManifest): RegistrationAssessment {
     const errors = validateManifest(manifest);
@@ -190,6 +272,33 @@ export class CosmaxxEngineRegistry {
     target: EngineLifecycleState,
     evidenceRefs: EngineEvidenceReference[],
     approvalRef?: string,
+  ): Promise<LifecycleTransitionResult> {
+    if (this.persistence) {
+      return this.withMutationLock(() => this.transitionAndPersist(engineId, target, evidenceRefs, approvalRef));
+    }
+    return this.transitionInMemory(engineId, target, evidenceRefs, approvalRef);
+  }
+
+  private async transitionAndPersist(
+    engineId: string, target: EngineLifecycleState,
+    evidenceRefs: EngineEvidenceReference[], approvalRef?: string,
+  ): Promise<LifecycleTransitionResult> {
+    if (!this.initialized) return { accepted: false, errors: ["Registry must be initialized before durable transitions."] };
+    const before = this.engines.get(engineId);
+    const result = await this.transitionInMemory(engineId, target, evidenceRefs, approvalRef);
+    if (!result.accepted) return result;
+    try {
+      await this.persistSnapshot("cosmaxx-engine-registry");
+      return result;
+    } catch {
+      if (before) this.engines.set(engineId, before);
+      return { accepted: false, errors: ["Registry persistence failed or conflicted; lifecycle change was rolled back in memory. Reload required."] };
+    }
+  }
+
+  private async transitionInMemory(
+    engineId: string, target: EngineLifecycleState,
+    evidenceRefs: EngineEvidenceReference[], approvalRef?: string,
   ): Promise<LifecycleTransitionResult> {
     const current = this.engines.get(engineId);
     if (!current) return { accepted: false, errors: [`Unknown Engine: ${engineId}`] };
