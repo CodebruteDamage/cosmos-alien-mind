@@ -1,21 +1,8 @@
 import { getSql } from "../db";
+import type { RegisteredEngine } from "./engine-registry";
 
 export type CosmaxxRegistrySnapshot = {
-  engines: Array<{
-    manifest: {
-      engine_id: string;
-      name: string;
-      version: string;
-      contract_version: string;
-      capabilities: string[];
-      dependencies: string[];
-      description: string;
-    };
-    state: string;
-    registered_at: string;
-    updated_at: string;
-    last_decision_id?: string;
-  }>;
+  engines: RegisteredEngine[];
 };
 
 export type VersionedRegistrySnapshot = {
