@@ -20,7 +20,7 @@ This integration reuses the existing CRAFT deterministic blocker assessor and th
 
 ## Evidence and limitations
 The adapter requires at least one evidence reference. The caller remains responsible for authenticating the source and verifying evidence contents; a non-empty reference alone is not proof of evidence validity.
-The Engine Registry currently stores state in memory. Durable persistence, distributed concurrency control, production WARP GATE wiring, and deployment wiring are not implemented by this change.
+The existing Engine Registry still uses in-memory state. A Neon persistence adapter has now been added as a separate foundation: it reuses `cosmos_system_state` for a versioned canonical snapshot and `cosmos_audit_events` for durable write events. Compare-and-swap writes reject stale versions and the audit insert is coupled to a successful state write. The adapter is not yet wired into the Engine Registry, and end-to-end restart recovery has not yet been demonstrated. Production WARP GATE wiring and deployment wiring remain unimplemented.
 
 ## Validation
 Run `npm run test:cosmaxx`, `npm run test:craft`, `npm run typecheck`, `npm run lint`, and `npm run build`.
